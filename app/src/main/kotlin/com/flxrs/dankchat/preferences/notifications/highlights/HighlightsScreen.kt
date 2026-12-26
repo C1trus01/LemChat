@@ -1,7 +1,6 @@
 package com.flxrs.dankchat.preferences.notifications.highlights
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,6 +92,7 @@ import com.flxrs.dankchat.preferences.components.NavigationBarSpacer
 import com.flxrs.dankchat.preferences.components.PreferenceTabRow
 import com.flxrs.dankchat.preferences.notifications.InvalidRegexSupportingText
 import com.flxrs.dankchat.ui.chat.ChatMessageMapper
+import com.flxrs.dankchat.ui.theme.LocalAdaptiveColors
 import com.flxrs.dankchat.utils.compose.HexColorPicker
 import com.flxrs.dankchat.utils.compose.animatedAppBarColor
 import com.flxrs.dankchat.utils.compose.rememberModalSheetState
@@ -287,7 +287,7 @@ private fun HighlightsScreen(
                             MessageHighlightItem(
                                 item = item,
                                 onChange = { messageHighlights[idx] = it },
-                                onRemove = { onRemove(messageHighlights[idx]) },
+                                onRemove = { onRemove(item) },
                                 modifier =
                                     Modifier.animateItem(
                                         fadeInSpec = null,
@@ -305,7 +305,7 @@ private fun HighlightsScreen(
                             UserHighlightItem(
                                 item = item,
                                 onChange = { userHighlights[idx] = it },
-                                onRemove = { onRemove(userHighlights[idx]) },
+                                onRemove = { onRemove(item) },
                                 modifier =
                                     Modifier.animateItem(
                                         fadeInSpec = null,
@@ -323,7 +323,7 @@ private fun HighlightsScreen(
                             BadgeHighlightItem(
                                 item = item,
                                 onChange = { badgeHighlights[idx] = it },
-                                onRemove = { onRemove(badgeHighlights[idx]) },
+                                onRemove = { onRemove(item) },
                                 modifier =
                                     Modifier.animateItem(
                                         fadeInSpec = null,
@@ -341,7 +341,7 @@ private fun HighlightsScreen(
                             BlacklistedUserItem(
                                 item = item,
                                 onChange = { blacklistedUsers[idx] = it },
-                                onRemove = { onRemove(blacklistedUsers[idx]) },
+                                onRemove = { onRemove(item) },
                                 modifier =
                                     Modifier.animateItem(
                                         fadeInSpec = null,
@@ -485,7 +485,7 @@ private fun MessageHighlightItem(
                 )
             }
         }
-        val isDark = isSystemInDarkTheme()
+        val isDark = LocalAdaptiveColors.current.isDark
         val defaultColor =
             when (item.type) {
                 MessageHighlightItem.Type.Subscription, MessageHighlightItem.Type.Announcement -> ChatMessageMapper.defaultHighlightColorInt(HighlightType.Subscription, isDark)
@@ -545,7 +545,7 @@ private fun UserHighlightItem(
                         enabled = item.enabled && item.notificationsEnabled,
                     )
                 }
-                val defaultColor = ChatMessageMapper.defaultHighlightColorInt(HighlightType.Username, isSystemInDarkTheme())
+                val defaultColor = ChatMessageMapper.defaultHighlightColorInt(HighlightType.Username, LocalAdaptiveColors.current.isDark)
                 HighlightColorPicker(
                     color = item.customColor ?: defaultColor,
                     defaultColor = defaultColor,
@@ -628,7 +628,7 @@ private fun BadgeHighlightItem(
                         enabled = item.enabled && item.notificationsEnabled,
                     )
                 }
-                val defaultColor = ChatMessageMapper.defaultHighlightColorInt(HighlightType.Username, isSystemInDarkTheme())
+                val defaultColor = ChatMessageMapper.defaultHighlightColorInt(HighlightType.Username, LocalAdaptiveColors.current.isDark)
                 HighlightColorPicker(
                     color = item.customColor ?: defaultColor,
                     defaultColor = defaultColor,

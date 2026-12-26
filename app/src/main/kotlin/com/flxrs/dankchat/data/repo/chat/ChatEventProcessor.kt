@@ -34,7 +34,6 @@ import com.flxrs.dankchat.data.twitch.message.PrivMessage
 import com.flxrs.dankchat.data.twitch.message.SystemMessageType
 import com.flxrs.dankchat.data.twitch.message.UserNoticeMessage
 import com.flxrs.dankchat.data.twitch.message.WhisperMessage
-import com.flxrs.dankchat.data.twitch.message.hasMention
 import com.flxrs.dankchat.data.twitch.message.toDebugChatItem
 import com.flxrs.dankchat.data.twitch.pubsub.PubSubMessage
 import com.flxrs.dankchat.di.DispatchersProvider
@@ -74,6 +73,7 @@ class ChatEventProcessor(
     private val chatNotificationRepository: ChatNotificationRepository,
     private val chatChannelProvider: ChatChannelProvider,
     private val recentMessagesHandler: RecentMessagesHandler,
+    private val sharedChatDeduplicator: SharedChatDeduplicator,
     private val userStateRepository: UserStateRepository,
     private val usersRepository: UsersRepository,
     private val pinnedMessageRepository: PinnedMessageRepository,
@@ -159,7 +159,7 @@ class ChatEventProcessor(
         isReconnect: Boolean = false,
     ) {
         val result = recentMessagesHandler.load(channel, isReconnect)
-        chatNotificationRepository.addMentionsDeduped(result.mentionItems)
+        chatNotificationRepository.addMentionsDeduped(sharedChatDeduplicator.withoutDuplicates(result.mentionItems))
         usersRepository.updateUsers(channel, result.userSuggestions)
     }
 
@@ -508,7 +508,7 @@ class ChatEventProcessor(
         chatNotificationRepository.addWhisper(item)
         chatMessageRepository.broadcastWhisperIfEnabled(item)
         chatNotificationRepository.incrementMentionCount(WhisperMessage.WHISPER_CHANNEL, 1)
-        chatNotificationRepository.emitMessages(listOf(item))
+        chatNotificationRepository.emitNotificationMessages(listOf(item))
     }
 
     private suspend fun handleMessage(ircMessage: IrcMessage) {
@@ -516,11 +516,7 @@ class ChatEventProcessor(
             val msgId = ircMessage.tags["msg-id"]
             val channel = ircMessage.channelParam()
             if (channel != null) {
-                when (val sendWaitNotice = parseSendWaitNotice(msgId, ircMessage.params.getOrNull(1).orEmpty())) {
-                    is SendWaitNotice.SlowMode -> sendWaitRepository.startSlowMode(channel, sendWaitNotice.durationSeconds)
-                    is SendWaitNotice.Timeout -> sendWaitRepository.startTimeout(channel, sendWaitNotice.durationSeconds)
-                    null -> Unit
-                }
+                sendWaitRepository.onMessageRejected(channel, msgId, ircMessage.params.getOrNull(1).orEmpty())
             }
             if (msgId in NoticeMessage.ROOM_STATE_CHANGE_MSG_IDS && channel != null && chatConnector.connectedAndHasModerateTopic(channel)) {
                 return
@@ -581,11 +577,10 @@ class ChatEventProcessor(
         chatMessageRepository.addMessages(channel, items)
         chatNotificationRepository.emitMessages(items)
 
-        val mentions =
-            items
-                .filter { it.message.highlights.hasMention() }
-                .toMentionTabItems()
+        val countedItems = sharedChatDeduplicator.withoutDuplicates(items)
+        chatNotificationRepository.emitNotificationMessages(countedItems)
 
+        val mentions = countedItems.toMentionTabItems()
         if (mentions.isNotEmpty()) {
             chatNotificationRepository.addMentions(mentions)
         }

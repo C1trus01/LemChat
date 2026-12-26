@@ -1029,11 +1029,11 @@ fun MainScreen(
                     opensBehindKeyboard = emoteMenuOpensBehindKeyboard,
                     totalMenuHeight = totalMenuHeight,
                     backProgress = backProgress,
-                    onEmoteClick = { code, id ->
-                        chatInputViewModel.insertEmote(code)
-                        chatInputViewModel.addEmoteUsage(id)
+                    onEmoteClick = { emote ->
+                        chatInputViewModel.insertEmote(emote.code)
+                        chatInputViewModel.addEmoteUsage(emote)
                     },
-                    onBackspace = chatInputViewModel::deleteLastWord,
+                    onBackspace = chatInputViewModel::deleteSelectionOrPreviousWord,
                     // Stays attached to the input while a keyboard of another height opens or closes
                     modifier = menuModifier.offset { IntOffset(x = 0, y = emoteMenuInsets.displacement(this)) },
                 )

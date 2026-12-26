@@ -32,8 +32,8 @@ android {
         applicationId = "io.github.c1trus01.lemchat"
         minSdk = 30
         targetSdk = 36
-        versionCode = 10004
-        versionName = "1.0.4"
+        versionCode = 10005
+        versionName = "1.0.5"
     }
 
     androidResources { generateLocaleConfig = true }
@@ -165,7 +165,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.serialization.json.okio)
-    implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.immutable.collections)
 
     // AndroidX
@@ -206,7 +205,6 @@ dependencies {
     baselineProfile(project(":baselineprofile"))
 
     // Theme & splash
-    implementation(libs.appcompat)
     implementation(libs.splashscreen)
     implementation(libs.android.flexbox)
 

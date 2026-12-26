@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import com.flxrs.dankchat.data.UserName
-import com.flxrs.dankchat.data.twitch.emote.EmoteType
 import com.flxrs.dankchat.data.twitch.emote.GenericEmote
 import com.flxrs.dankchat.ui.chat.emotemenu.EmoteItem
 import io.github.oshai.kotlinlogging.KLogger
@@ -14,7 +13,7 @@ import kotlinx.serialization.json.Json
 fun List<GenericEmote>?.toEmoteItems(): List<EmoteItem> = this
     ?.groupBy { it.emoteType.title }
     ?.toSortedMap(String.CASE_INSENSITIVE_ORDER)
-    ?.mapValues { (title, emotes) -> EmoteItem.Header(title) + emotes.distinctBy(GenericEmote::id).map(EmoteItem::Emote).sorted() }
+    ?.mapValues { (title, emotes) -> EmoteItem.Header(title) + emotes.distinctForSection().map(EmoteItem::Emote).sorted() }
     ?.flatMap { it.value }
     .orEmpty()
 
@@ -34,14 +33,21 @@ fun List<GenericEmote>?.toEmoteItemsWithFront(channel: UserName?): List<EmoteIte
             sorted
         }
     return ordered
-        .mapValues { (title, emotes) -> EmoteItem.Header(title) + emotes.distinctBy(GenericEmote::id).map(EmoteItem::Emote).sorted() }
+        .mapValues { (title, emotes) -> EmoteItem.Header(title) + emotes.distinctForSection().map(EmoteItem::Emote).sorted() }
         .flatMap { it.value }
 }
 
-// Recent emotes stay in usage order
+// A code can occur several times within the emotes of a provider, chat renders the last one
+private fun List<GenericEmote>.distinctForSection(): List<GenericEmote> = asReversed()
+    .distinctBy(GenericEmote::code)
+    .distinctBy(GenericEmote::id)
+    .asReversed()
+
+// Recent emotes stay in usage order, in one section without a title.
+// Emotes of different providers can share an id, their type titles tell them apart.
 fun List<GenericEmote>.toRecentEmoteItems(): List<EmoteItem> = when {
     isEmpty() -> emptyList()
-    else -> EmoteItem.Header(EmoteType.RecentUsageEmote.title) + distinctBy(GenericEmote::id).map(EmoteItem::Emote)
+    else -> EmoteItem.Header(title = "") + distinctBy { it.emoteType.title to it.id }.map(EmoteItem::Emote)
 }
 
 inline fun <V> measureTimeValue(block: () -> V): Pair<V, Long> {

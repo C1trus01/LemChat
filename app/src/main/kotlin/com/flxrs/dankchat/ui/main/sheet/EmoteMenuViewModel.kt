@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
@@ -50,10 +49,7 @@ class EmoteMenuViewModel(
             .flatMapLatestOrDefault(Emotes()) { dataRepository.getEmotes(it) }
             .flowOn(dispatchersProvider.default)
 
-    private val recentEmotes =
-        emoteUsageRepository.getRecentUsages().distinctUntilChanged { old, new ->
-            new.all { newEmote -> old.any { it.emoteId == newEmote.emoteId } }
-        }
+    private val recentEmotes = emoteUsageRepository.getRecentUsages()
 
     private val emoteTabItems =
         combine(emotes, recentEmotes, activeChannel, dataRepository.ownPersonalEmotes) { emotes, recentEmotes, channel, personalEmotes ->
@@ -61,8 +57,7 @@ class EmoteMenuViewModel(
                 val sortedEmotes = emotes.sorted
                 val availableRecents =
                     recentEmotes.mapNotNull { usage ->
-                        (sortedEmotes.firstOrNull { it.id == usage.emoteId } ?: personalEmotes.firstOrNull { it.id == usage.emoteId })
-                            ?.copy(emoteType = EmoteType.RecentUsageEmote)
+                        sortedEmotes.firstOrNull(usage::matches) ?: personalEmotes.firstOrNull(usage::matches)
                     }
 
                 val groupedByType =

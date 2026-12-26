@@ -7,7 +7,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,6 +93,7 @@ import com.flxrs.dankchat.preferences.components.PreferenceCategory
 import com.flxrs.dankchat.preferences.components.PreferenceListDialog
 import com.flxrs.dankchat.preferences.components.SliderPreferenceItem
 import com.flxrs.dankchat.preferences.components.SwitchPreferenceItem
+import com.flxrs.dankchat.ui.theme.applyNightMode
 import com.flxrs.dankchat.utils.compose.InputBottomSheet
 import com.flxrs.dankchat.utils.compose.rememberModalSheetState
 import kotlinx.collections.immutable.ImmutableList
@@ -601,60 +601,62 @@ private fun PaletteStyleDialog(
             sheetState = sheetState,
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            standardStyles.forEach { style ->
-                PaletteStyleRow(
-                    style = style,
-                    isSelected = paletteStyle == style,
-                    onClick = {
-                        onChange(style)
-                        scope.launch {
-                            sheetState.hide()
-                            dismiss()
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                standardStyles.forEach { style ->
+                    PaletteStyleRow(
+                        style = style,
+                        isSelected = paletteStyle == style,
+                        onClick = {
+                            onChange(style)
+                            scope.launch {
+                                sheetState.hide()
+                                dismiss()
+                            }
+                        },
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { showExtra = !showExtra }
+                            .padding(start = 28.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+                ) {
+                    Icon(
+                        imageVector = if (showExtra) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(R.string.palette_style_more),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 12.dp),
+                    )
+                }
+
+                AnimatedVisibility(visible = showExtra) {
+                    Column {
+                        extraStyles.forEach { style ->
+                            PaletteStyleRow(
+                                style = style,
+                                isSelected = paletteStyle == style,
+                                onClick = {
+                                    onChange(style)
+                                    scope.launch {
+                                        sheetState.hide()
+                                        dismiss()
+                                    }
+                                },
+                            )
                         }
-                    },
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { showExtra = !showExtra }
-                        .padding(start = 28.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-            ) {
-                Icon(
-                    imageVector = if (showExtra) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(R.string.palette_style_more),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 12.dp),
-                )
-            }
-
-            AnimatedVisibility(visible = showExtra) {
-                Column {
-                    extraStyles.forEach { style ->
-                        PaletteStyleRow(
-                            style = style,
-                            isSelected = paletteStyle == style,
-                            onClick = {
-                                onChange(style)
-                                scope.launch {
-                                    sheetState.hide()
-                                    dismiss()
-                                }
-                            },
-                        )
                     }
                 }
-            }
 
-            Spacer(Modifier.height(32.dp))
+                Spacer(Modifier.height(32.dp))
+            }
         }
     }
 }
@@ -701,15 +703,8 @@ private fun setDarkMode(
     activity: ComponentActivity?,
     themePreference: ThemePreference,
 ) {
-    AppCompatDelegate.setDefaultNightMode(
-        when (themePreference) {
-            ThemePreference.System -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-            ThemePreference.Dark -> AppCompatDelegate.MODE_NIGHT_YES
-            ThemePreference.Light -> AppCompatDelegate.MODE_NIGHT_NO
-        },
-    )
-
     activity ?: return
+    activity.applyNightMode(themePreference)
     val systemDark = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     val isDark = when (themePreference) {
         ThemePreference.Dark -> true

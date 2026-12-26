@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.flxrs.dankchat.R
 import com.flxrs.dankchat.data.UserName
 import com.flxrs.dankchat.data.toUserName
 import com.flxrs.dankchat.ui.chat.BadgeUi
@@ -175,6 +177,7 @@ fun PrivMessageComposable(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val replyColor = rememberAdaptiveTextColor(backgroundColor).copy(alpha = 0.6f)
+                val replyLabel = stringResource(R.string.chat_reply_prefix)
                 val replyNameColor = rememberNormalizedColor(message.thread.rawNameColor, backgroundColor)
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Reply,
@@ -185,7 +188,8 @@ fun PrivMessageComposable(
                 Text(
                     text = buildAnnotatedString {
                         withStyle(SpanStyle(color = replyColor)) {
-                            append("Reply to ")
+                            append(replyLabel)
+                            append(" ")
                         }
                         withStyle(SpanStyle(color = replyNameColor)) {
                             append("@${message.thread.userName}: ")

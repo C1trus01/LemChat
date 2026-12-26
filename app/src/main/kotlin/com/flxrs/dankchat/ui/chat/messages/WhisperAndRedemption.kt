@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.flxrs.dankchat.R
 import com.flxrs.dankchat.data.UserName
 import com.flxrs.dankchat.ui.chat.BadgeUi
 import com.flxrs.dankchat.ui.chat.ChatMessageUiState
@@ -296,11 +298,12 @@ fun PointRedemptionMessageComposable(
                 .padding(horizontal = 6.dp, vertical = 3.dp),
     ) {
         val nameColor = message.nameText?.let { rememberNormalizedColor(message.rawNameColor, backgroundColor) }
+        val redeemed = stringResource(if (message.requiresUserInput) R.string.chat_redeemed else R.string.chat_user_redeemed)
         val rewardImageSize = (fontSize * 1.5f)
         val costTextStyle = TextStyle(fontSize = fontSize.sp, color = textColor)
 
         val annotatedString =
-            remember(message, textColor, nameColor, fontSize) {
+            remember(message, textColor, nameColor, fontSize, redeemed) {
                 buildAnnotatedString {
                     // Timestamp
                     if (message.timestamp.isNotEmpty()) {
@@ -312,14 +315,17 @@ fun PointRedemptionMessageComposable(
 
                     when {
                         message.requiresUserInput -> {
-                            append("Redeemed ")
+                            append(redeemed)
+                            append(" ")
                         }
 
                         message.nameText != null -> {
                             withStyle(SpanStyle(color = nameColor ?: textColor)) {
                                 append(message.nameText)
                             }
-                            append(" redeemed ")
+                            append(" ")
+                            append(redeemed)
+                            append(" ")
                         }
                     }
 

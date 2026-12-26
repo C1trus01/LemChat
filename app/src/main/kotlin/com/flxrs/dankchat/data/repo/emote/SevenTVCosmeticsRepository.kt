@@ -103,7 +103,7 @@ class SevenTVCosmeticsRepository(
 
     fun paintForName(userName: UserName): SevenTVPaint? = userNamePaintIds[userName.lowercase()]?.let { paints[it] }
 
-    suspend fun subscribeChannel(
+    fun subscribeChannel(
         channel: UserName,
         channelId: UserId,
     ) {
@@ -113,7 +113,7 @@ class SevenTVCosmeticsRepository(
         }
     }
 
-    suspend fun unsubscribeChannel(channel: UserName) {
+    fun unsubscribeChannel(channel: UserName) {
         val channelId = channels.remove(channel) ?: return
         sevenTVEventApiClient.unsubscribeChannelCosmetics(channelId.value)
     }

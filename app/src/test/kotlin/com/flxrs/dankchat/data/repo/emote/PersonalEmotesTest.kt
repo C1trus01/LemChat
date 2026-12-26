@@ -24,7 +24,7 @@ internal class PersonalEmotesTest {
             ignoreUnknownKeys = true
         }
     private val chatSettings = mockk<ChatSettingsDataStore> { every { current() } returns ChatSettings() }
-    private val repository = EmoteRepository(mockk(), chatSettings, mockk(), mockk())
+    private val repository = EmoteRepository(mockk(), chatSettings, mockk(), mockk(), mockk())
     private val subscriber = "1".toUserId()
 
     private fun emote(

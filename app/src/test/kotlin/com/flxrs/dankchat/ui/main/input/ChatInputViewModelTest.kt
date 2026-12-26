@@ -2,6 +2,7 @@ package com.flxrs.dankchat.ui.main.input
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.SavedStateHandle
 import com.flxrs.dankchat.R
 import com.flxrs.dankchat.data.UserId
@@ -162,7 +163,7 @@ internal class ChatInputViewModelTest {
         val notice = TextResource.Res(R.string.system_message_send_channel_not_resolved, persistentListOf(channel))
         verify { chatRepository.makeAndPostCustomSystemMessage(notice, channel) }
         verify { chatRepository.addMessageToHistory(channel, "forsenE") }
-        coVerify(exactly = 0) { chatRepository.sendMessage(any(), any(), any()) }
+        coVerify(exactly = 0) { chatRepository.sendMessage(any(), any(), any(), any()) }
     }
 
     @Test
@@ -172,11 +173,70 @@ internal class ChatInputViewModelTest {
 
         viewModel.setRepeatedSend(true)
         advanceTimeBy(2_500L)
-        coVerify(exactly = 3) { chatRepository.sendMessage("forsenE", null, false) }
+        coVerify(exactly = 3) { chatRepository.sendMessage("forsenE", null, forceIrc = false, isRepeated = true) }
 
         connectionState.value = ConnectionState.DISCONNECTED
         advanceTimeBy(5_000L)
-        coVerify(exactly = 3) { chatRepository.sendMessage("forsenE", null, false) }
+        coVerify(exactly = 3) { chatRepository.sendMessage("forsenE", null, forceIrc = false, isRepeated = true) }
+    }
+
+    @Test
+    fun `whisper is not repeated into the channel`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        viewModel.setWhisperTarget(UserName("user"))
+        viewModel.type("private")
+
+        viewModel.setRepeatedSend(true)
+        advanceTimeBy(2_500L)
+        viewModel.setRepeatedSend(false)
+
+        coVerify(exactly = 0) { chatRepository.sendMessage(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `announcement is not repeated as a normal message`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        viewModel.setAnnouncing(true)
+        viewModel.type("forsenE")
+
+        viewModel.setRepeatedSend(true)
+        advanceTimeBy(2_500L)
+        viewModel.setRepeatedSend(false)
+
+        coVerify(exactly = 0) { chatRepository.sendMessage(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `backspace deletes the word before the cursor`() {
+        val viewModel = createViewModel()
+        viewModel.type("one two three")
+        viewModel.select(TextRange(8))
+
+        viewModel.deleteSelectionOrPreviousWord()
+
+        assertEquals(expected = "one three", actual = viewModel.textFieldState.text.toString())
+        assertEquals(expected = TextRange(4), actual = viewModel.textFieldState.selection)
+    }
+
+    @Test
+    fun `backspace deletes the last word when the cursor is at the end`() {
+        val viewModel = createViewModel()
+        viewModel.type("one two ")
+
+        viewModel.deleteSelectionOrPreviousWord()
+
+        assertEquals(expected = "one ", actual = viewModel.textFieldState.text.toString())
+    }
+
+    @Test
+    fun `backspace deletes only the selection`() {
+        val viewModel = createViewModel()
+        viewModel.type("one two three")
+        viewModel.select(TextRange(5, 7))
+
+        viewModel.deleteSelectionOrPreviousWord()
+
+        assertEquals(expected = "one t three", actual = viewModel.textFieldState.text.toString())
     }
 
     private fun createViewModel(): ChatInputViewModel {
@@ -208,6 +268,10 @@ internal class ChatInputViewModelTest {
     private fun ChatInputViewModel.type(text: String) {
         textFieldState.setTextAndPlaceCursorAtEnd(text)
         Snapshot.sendApplyNotifications()
+    }
+
+    private fun ChatInputViewModel.select(range: TextRange) {
+        textFieldState.edit { selection = range }
     }
 
     private companion object {

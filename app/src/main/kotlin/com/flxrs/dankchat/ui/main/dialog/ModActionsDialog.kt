@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AssistChip
@@ -54,8 +56,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flxrs.dankchat.R
 import com.flxrs.dankchat.data.twitch.message.RoomState
-import com.flxrs.dankchat.utils.DateTimeUtils
+import com.flxrs.dankchat.data.twitch.message.compactDuration
 import com.flxrs.dankchat.utils.compose.rememberModalSheetState
+import com.flxrs.dankchat.utils.resolve
 
 private sealed interface SubView {
     data object SlowMode : SubView
@@ -274,6 +277,7 @@ private fun ModActionsMainView(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 16.dp)
                 .navigationBarsPadding(),
@@ -445,7 +449,7 @@ private fun RoomStateModeChips(
             },
             label = {
                 val label = stringResource(R.string.room_state_slow_mode)
-                Text(if (isSlowMode && slowModeWaitTime != null) "$label (${DateTimeUtils.formatSeconds(slowModeWaitTime)})" else label)
+                Text(if (isSlowMode && slowModeWaitTime != null) "$label (${compactDuration(slowModeWaitTime).resolve()})" else label)
             },
             leadingIcon =
                 if (isSlowMode) {
@@ -489,7 +493,7 @@ private fun RoomStateModeChips(
             },
             label = {
                 val label = stringResource(R.string.room_state_follower_only)
-                Text(if (isFollowerOnly && followerDuration != null && followerDuration > 0) "$label (${DateTimeUtils.formatSeconds(followerDuration * 60)})" else label)
+                Text(if (isFollowerOnly && followerDuration != null && followerDuration > 0) "$label (${compactDuration(followerDuration * 60).resolve()})" else label)
             },
             leadingIcon =
                 if (isFollowerOnly) {
@@ -514,6 +518,7 @@ private fun PresetChips(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 16.dp)
                 .navigationBarsPadding(),
@@ -556,6 +561,7 @@ private fun FollowerPresetChips(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 16.dp)
                 .navigationBarsPadding(),
@@ -619,6 +625,7 @@ private fun UserInputSubView(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 16.dp)
                 .navigationBarsPadding(),
@@ -671,6 +678,7 @@ private fun ClearChatConfirmSubView(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 16.dp),
     ) {
@@ -715,6 +723,7 @@ private fun ShieldModeConfirmSubView(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 16.dp),
     ) {

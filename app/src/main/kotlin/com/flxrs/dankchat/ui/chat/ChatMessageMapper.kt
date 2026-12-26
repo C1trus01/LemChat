@@ -665,6 +665,7 @@ class ChatMessageMapper(
             findUsernameMentions(message) { name -> matchUnprefixedNames && usersRepository.findDisplayName(channel, name) != null }
                 .map { mention ->
                     val userName = mention.userName.lowercase()
+                    val customColor = if (chatSettings.colorUsernameMentions) userDisplayRepository.findMatchingUserDisplay(userName)?.color else null
                     UsernameMentionUi(
                         start = mention.start,
                         end = mention.end,
@@ -672,7 +673,7 @@ class ChatMessageMapper(
                         displayName = usersRepository.findDisplayName(channel, userName) ?: mention.userName.toDisplayName(),
                         rawColor =
                             if (chatSettings.colorUsernameMentions) {
-                                resolveCachedNameColor(userName, null, null, chatSettings)
+                                resolveCachedNameColor(userName, null, null, chatSettings, customColor)
                             } else {
                                 null
                             },
@@ -680,7 +681,7 @@ class ChatMessageMapper(
                         // Mentions without colors stay plain text
                         paint =
                             when {
-                                chatSettings.sevenTVPaints && chatSettings.colorUsernameMentions -> sevenTVCosmeticsRepository.paintForName(userName)
+                                chatSettings.colorUsernameMentions && chatSettings.shouldShowPaint(customColor) -> sevenTVCosmeticsRepository.paintForName(userName)
                                 else -> null
                             },
                     )
@@ -703,7 +704,7 @@ class ChatMessageMapper(
             badges = badgeUis,
             rawNameColor = rawNameColor,
             // A color picked for this user in the settings takes precedence
-            namePaint = userId?.takeIf { chatSettings.sevenTVPaints && userDisplay?.color == null }?.let(sevenTVCosmeticsRepository::paintFor),
+            namePaint = userId?.takeIf { chatSettings.shouldShowPaint(userDisplay?.color) }?.let(sevenTVCosmeticsRepository::paintFor),
             nameText = nameText,
             message = message,
             links = findLinks(message).toImmutableList(),
@@ -878,8 +879,9 @@ class ChatMessageMapper(
         ircColor: Int?,
         userId: UserId?,
         chatSettings: ChatSettings,
+        customColor: Int? = userDisplayRepository.findMatchingUserDisplay(userName)?.color,
     ): Int = resolveNameColor(
-        customColor = userDisplayRepository.findMatchingUserDisplay(userName)?.color,
+        customColor = customColor,
         ircColor = ircColor ?: usersRepository.getCachedUserColor(userName),
         userId = userId ?: usersRepository.getCachedUserId(userName),
         chatSettings = chatSettings,
@@ -1212,3 +1214,5 @@ private fun ChatMessageUiState.withLayout(
     is ChatMessageUiState.AutomodMessageUi -> copy(roundedTopCorners = roundedTopCorners, roundedBottomCorners = roundedBottomCorners, showDividerBelow = showDividerBelow)
     is ChatMessageUiState.WhisperMessageUi -> copy(roundedTopCorners = roundedTopCorners, roundedBottomCorners = roundedBottomCorners, showDividerBelow = showDividerBelow)
 }
+
+private fun ChatSettings.shouldShowPaint(customColor: Int?): Boolean = sevenTVPaints && customColor == null

@@ -24,6 +24,7 @@ import com.flxrs.dankchat.data.repo.emote.EmoteUsageRepository
 import com.flxrs.dankchat.data.repo.stream.StreamDataRepository
 import com.flxrs.dankchat.data.twitch.chat.ConnectionState
 import com.flxrs.dankchat.data.twitch.command.TwitchCommand
+import com.flxrs.dankchat.data.twitch.emote.GenericEmote
 import com.flxrs.dankchat.data.twitch.message.RoomState
 import com.flxrs.dankchat.di.DispatchersProvider
 import com.flxrs.dankchat.preferences.DankChatPreferenceStore
@@ -181,7 +182,7 @@ class ChatInputViewModel(
             val data = streamData.find { it.channel == activeChannel }
             when {
                 data == null || !streamInfoEnabled -> null
-                else -> StreamInfoText(full = data.formattedData, compact = data.formattedDataCompact)
+                else -> StreamInfoText(full = data.formattedData, short = data.formattedDataShort, compact = data.compactData)
             }
         }.distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -269,7 +270,7 @@ class ChatInputViewModel(
                             break
                         }
                         val delay = userStateRepository.getSendDelay(activeChannel)
-                        trySendMessageOrCommand(it.message, skipSuspendingCommands = true)
+                        trySendMessageOrCommand(it.message, skipSuspendingCommands = true, isRepeated = true)
                         delay(delay)
                     }
                 }
@@ -439,15 +440,16 @@ class ChatInputViewModel(
 
     private fun trackEmoteUsagesInMessage(message: String) {
         val channel = chatChannelProvider.activeChannel.value ?: return
-        val emoteIds = emoteRepository.findEmoteIdsInMessage(message, channel)
-        for (id in emoteIds) {
-            addEmoteUsage(id)
+        val emotes = emoteRepository.findEmotesInMessage(message, channel)
+        for (emote in emotes) {
+            addEmoteUsage(emote)
         }
     }
 
     fun trySendMessageOrCommand(
         message: String,
         skipSuspendingCommands: Boolean = false,
+        isRepeated: Boolean = false,
     ) = viewModelScope.launch {
         val channel = chatChannelProvider.activeChannel.value ?: return@launch
         val chatState = fullScreenSheetState.value
@@ -498,7 +500,7 @@ class ChatInputViewModel(
             }
 
             is CommandResult.NotFound -> {
-                chatRepository.sendMessage(message, replyIdOrNull)
+                chatRepository.sendMessage(message, replyIdOrNull, isRepeated = isRepeated)
                 cancelReply()
             }
 
@@ -528,7 +530,7 @@ class ChatInputViewModel(
             }
 
             is CommandResult.Message -> {
-                chatRepository.sendMessage(commandResult.message, replyIdOrNull)
+                chatRepository.sendMessage(commandResult.message, replyIdOrNull, isRepeated = isRepeated)
                 cancelReply()
             }
         }
@@ -557,8 +559,14 @@ class ChatInputViewModel(
 
     fun setRepeatedSend(enabled: Boolean) {
         val message = textFieldState.text.toString()
+        // Repeated messages go to the channel, a whisper must not end up there and an announcement would lose its command
+        val canRepeat =
+            when (inputMode.value) {
+                is InputMode.Whisper, InputMode.Announce -> false
+                is InputMode.Reply, InputMode.Default -> true
+            }
         repeatedSend.update {
-            RepeatedSendData(enabled, message)
+            RepeatedSendData(enabled && canRepeat, message)
         }
     }
 
@@ -637,17 +645,17 @@ class ChatInputViewModel(
         insertText("$prefix$code$suffix")
     }
 
-    fun deleteLastWord() {
+    fun deleteSelectionOrPreviousWord() {
         val text = textFieldState.text
-        if (text.isEmpty()) return
-        var end = text.length
-        // Skip trailing spaces
-        while (end > 0 && text[end - 1] == ' ') end--
-        // Find start of word
-        var start = end
-        while (start > 0 && text[start - 1] != ' ') start--
+        val selection = textFieldState.selection
+        var start = selection.min
+        if (selection.collapsed) {
+            while (start > 0 && text[start - 1] == ' ') start--
+            while (start > 0 && text[start - 1] != ' ') start--
+        }
         textFieldState.edit {
-            replace(start, length, "")
+            replace(start, selection.max, "")
+            placeCursorBeforeCharAt(start)
         }
     }
 
@@ -671,7 +679,7 @@ class ChatInputViewModel(
         }
 
         if (suggestion is Suggestion.EmoteSuggestion) {
-            addEmoteUsage(suggestion.emote.id)
+            addEmoteUsage(suggestion.emote)
         }
     }
 
@@ -681,9 +689,9 @@ class ChatInputViewModel(
         return true
     }
 
-    fun addEmoteUsage(emoteId: String) {
+    fun addEmoteUsage(emote: GenericEmote) {
         viewModelScope.launch {
-            emoteUsageRepository.addEmoteUsage(emoteId)
+            emoteUsageRepository.addEmoteUsage(emote)
         }
     }
 

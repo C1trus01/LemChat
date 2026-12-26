@@ -90,6 +90,9 @@
     <string name="highlight_header_elevated_chat">Elevated Chat</string>
     <string name="highlight_header_gigantified_emote">Gigantified Emote</string>
     <string name="highlight_header_animated_message">Animated Message</string>
+    <string name="chat_reply_prefix">Reply to</string>
+    <string name="chat_redeemed">Redeemed</string>
+    <string name="chat_user_redeemed">redeemed</string>
     <string name="highlight_header_reward_no_cost">Redeemed %1$s</string>
 
     <plurals name="duration_seconds">
@@ -966,8 +969,12 @@
         <item quantity="one">Live with %1$d viewer in %2$s for %3$s</item>
         <item quantity="other">Live with %1$d viewers in %2$s for %3$s</item>
     </plurals>
-    <string name="viewers_and_uptime_compact" translatable="false">%1$d · %2$s</string>
-    <string name="viewers_and_uptime_with_category_compact" translatable="false">%1$d · %2$s · %3$s</string>
+    <plurals name="stream_viewer_count">
+        <item quantity="one">%1$d viewer</item>
+        <item quantity="other">%1$d viewers</item>
+    </plurals>
+    <string name="stream_info_viewers">Viewers</string>
+    <string name="stream_info_uptime">Uptime</string>
     <string name="preference_streaminfo_category_title">Show stream category</string>
     <string name="preference_streaminfo_category_summary">Also display stream category</string>
     <string name="toggle_input">Toggle input</string>

@@ -1,8 +1,8 @@
 package com.flxrs.dankchat
 
 import android.app.Application
+import android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
 import android.content.Context
-import androidx.appcompat.app.AppCompatDelegate
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -10,6 +10,7 @@ import coil3.annotation.ExperimentalCoilApi
 import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.gif.AnimatedImageDecoder
+import coil3.network.DeDupeConcurrentRequestStrategy
 import coil3.network.cachecontrol.CacheControlCacheStrategy
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.svg.SvgDecoder
@@ -20,11 +21,12 @@ import com.flxrs.dankchat.di.DispatchersProvider
 import com.flxrs.dankchat.domain.BatterySaverCoordinator
 import com.flxrs.dankchat.domain.ConnectionCoordinator
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsDataStore
-import com.flxrs.dankchat.preferences.appearance.ThemePreference.Dark
-import com.flxrs.dankchat.preferences.appearance.ThemePreference.System
 import com.flxrs.dankchat.preferences.language.AppLanguage
 import com.flxrs.dankchat.ui.chat.emote.BrokenDiskEntryInterceptor
 import com.flxrs.dankchat.ui.chat.emote.DiskCacheOnlyInterceptor
+import com.flxrs.dankchat.ui.chat.emote.EmoteAnimationCoordinator
+import com.flxrs.dankchat.ui.chat.messages.TwitchGifCoordinator
+import com.flxrs.dankchat.ui.theme.applyNightMode
 import com.flxrs.dankchat.utils.tryClearEmptyFiles
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
@@ -42,6 +44,8 @@ import org.koin.plugin.module.dsl.startKoin
 
 // Emote CDNs serve multi-megabyte animations next to tiny emotes, a low limit queues the small ones behind them
 private const val IMAGE_MAX_REQUESTS_PER_HOST = 16
+private const val IMAGE_CLIENT_PARALLELISM = 64
+private const val IMAGE_DISK_CACHE_MIN_SIZE_BYTES = 64L * 1024 * 1024
 
 @KoinApplication(modules = [DankChatModule::class])
 object DankChatKoinApp
@@ -57,6 +61,8 @@ class DankChatApplication :
     private val appearanceSettingsDataStore: AppearanceSettingsDataStore by inject()
     private val connectionCoordinator: ConnectionCoordinator by inject()
     private val batterySaverCoordinator: BatterySaverCoordinator by inject()
+    private val emoteAnimationCoordinator: EmoteAnimationCoordinator by inject()
+    private val twitchGifCoordinator: TwitchGifCoordinator by inject()
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(AppLanguage.wrap(base))
@@ -80,14 +86,24 @@ class DankChatApplication :
         }
     }
 
+    // These levels are only sent once the foreground service has stopped, never on a switch to another app
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            emoteAnimationCoordinator.trimCaches()
+            twitchGifCoordinator.trimCache()
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        emoteAnimationCoordinator.clearCaches()
+        twitchGifCoordinator.clearCache()
+    }
+
     private fun setupThemeMode() {
         val theme = runBlocking { appearanceSettingsDataStore.settings.first().theme }
-        val nightMode = when (theme) {
-            Dark -> AppCompatDelegate.MODE_NIGHT_YES
-            System -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-            else -> AppCompatDelegate.MODE_NIGHT_NO
-        }
-        AppCompatDelegate.setDefaultNightMode(nightMode)
+        applyNightMode(theme)
     }
 
     @OptIn(ExperimentalCoilApi::class)
@@ -97,6 +113,7 @@ class DankChatApplication :
                 DiskCache
                     .Builder()
                     .directory(context.cacheDir.resolve("image_cache"))
+                    .minimumMaxSizeBytes(IMAGE_DISK_CACHE_MIN_SIZE_BYTES)
                     .build()
             }
         return ImageLoader
@@ -112,6 +129,8 @@ class DankChatApplication :
                 val client =
                     HttpClient(OkHttp) {
                         engine {
+                            // Every download blocks a thread until it is complete, the shared IO threads stay free for the rest of the app
+                            dispatcher = dispatchersProvider.io.limitedParallelism(IMAGE_CLIENT_PARALLELISM)
                             config {
                                 dispatcher(Dispatcher().apply { maxRequestsPerHost = IMAGE_MAX_REQUESTS_PER_HOST })
                             }
@@ -124,6 +143,8 @@ class DankChatApplication :
                     KtorNetworkFetcherFactory(
                         httpClient = { client },
                         cacheStrategy = { CacheControlCacheStrategy() },
+                        // A request for a file that is already downloading waits for it and reads it from the disk cache
+                        concurrentRequestStrategy = { DeDupeConcurrentRequestStrategy() },
                     )
                 add(fetcher)
             }.build()

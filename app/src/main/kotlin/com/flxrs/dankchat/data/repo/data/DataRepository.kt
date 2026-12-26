@@ -143,7 +143,7 @@ class DataRepository(
             sevenTVCosmeticsRepository.unsubscribeChannel(channel)
             val details = emoteRepository.getSevenTVUserDetails(channel) ?: return@forEach
             sevenTVEventApiClient.unsubscribeUser(details.id)
-            sevenTVEventApiClient.unsubscribeEmoteSet(details.activeEmoteSetId)
+            details.activeEmoteSetId?.let { sevenTVEventApiClient.unsubscribeEmoteSet(it) }
             emoteRepository.clearSevenTVEmotes(channel)
         }
     }

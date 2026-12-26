@@ -178,6 +178,15 @@ fun ChatScreen(
 ) {
     val listState = scrollState.listState
 
+    // Laying out an empty list resets the scroll position, so the list has to wait until the messages are loaded
+    var hasLoadedMessages by remember(listState) { mutableStateOf(false) }
+    val hasMessages = messages.isNotEmpty()
+    SideEffect(hasMessages) {
+        if (hasMessages) {
+            hasLoadedMessages = true
+        }
+    }
+
     // Detect if we're showing the newest messages (with reverseLayout, index 0 = newest).
     // Require zero scroll offset so items scrolled into the bottom content padding
     // (behind the input bar) don't count as "at bottom".
@@ -274,53 +283,55 @@ fun ChatScreen(
         color = containerColor,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                state = listState,
-                reverseLayout = true,
-                contentPadding = PaddingValues(
-                    top = contentPadding.calculateTopPadding() + MESSAGE_GAP,
-                    bottom = contentPadding.calculateBottomPadding() + MESSAGE_GAP,
-                ),
-                // A redrawn layer also redraws the window up to the next layer, this keeps animated names from redrawing all messages
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {}
-                        .then(scrollModifier),
-            ) {
-                itemsIndexed(
-                    items = reversedMessages,
-                    key = { _, message -> message.id },
-                    contentType = { _, message ->
-                        when (message) {
-                            is ChatMessageUiState.SystemMessageUi -> "system"
-                            is ChatMessageUiState.NoticeMessageUi -> "notice"
-                            is ChatMessageUiState.UserNoticeMessageUi -> "usernotice"
-                            is ChatMessageUiState.ModerationMessageUi -> "moderation"
-                            is ChatMessageUiState.AutomodMessageUi -> "automod"
-                            is ChatMessageUiState.PrivMessageUi -> "privmsg"
-                            is ChatMessageUiState.WhisperMessageUi -> "whisper"
-                            is ChatMessageUiState.PointRedemptionMessageUi -> "redemption"
-                            is ChatMessageUiState.DateSeparatorUi -> "datesep"
-                        }
-                    },
-                ) { _, message ->
-                    Box {
-                        ChatMessageItem(
-                            message = message,
-                            highlightShape = message.toHighlightShape(),
-                            fontSize = fontSize,
-                            showChannelPrefix = showChannelPrefix,
-                            animateGifs = animateGifs,
-                            callbacks = callbacks,
-                        )
-
-                        if (message.showDividerBelow) {
-                            val dividerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
-                            HorizontalDivider(
-                                modifier = Modifier.align(Alignment.BottomCenter),
-                                color = dividerColor,
+            if (hasMessages || hasLoadedMessages) {
+                LazyColumn(
+                    state = listState,
+                    reverseLayout = true,
+                    contentPadding = PaddingValues(
+                        top = contentPadding.calculateTopPadding() + MESSAGE_GAP,
+                        bottom = contentPadding.calculateBottomPadding() + MESSAGE_GAP,
+                    ),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            // Isolate animated paints from the rest of the window.
+                            .graphicsLayer {}
+                            .then(scrollModifier),
+                ) {
+                    itemsIndexed(
+                        items = reversedMessages,
+                        key = { _, message -> message.id },
+                        contentType = { _, message ->
+                            when (message) {
+                                is ChatMessageUiState.SystemMessageUi -> "system"
+                                is ChatMessageUiState.NoticeMessageUi -> "notice"
+                                is ChatMessageUiState.UserNoticeMessageUi -> "usernotice"
+                                is ChatMessageUiState.ModerationMessageUi -> "moderation"
+                                is ChatMessageUiState.AutomodMessageUi -> "automod"
+                                is ChatMessageUiState.PrivMessageUi -> "privmsg"
+                                is ChatMessageUiState.WhisperMessageUi -> "whisper"
+                                is ChatMessageUiState.PointRedemptionMessageUi -> "redemption"
+                                is ChatMessageUiState.DateSeparatorUi -> "datesep"
+                            }
+                        },
+                    ) { _, message ->
+                        Box {
+                            ChatMessageItem(
+                                message = message,
+                                highlightShape = message.toHighlightShape(),
+                                fontSize = fontSize,
+                                showChannelPrefix = showChannelPrefix,
+                                animateGifs = animateGifs,
+                                callbacks = callbacks,
                             )
+
+                            if (message.showDividerBelow) {
+                                val dividerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
+                                HorizontalDivider(
+                                    modifier = Modifier.align(Alignment.BottomCenter),
+                                    color = dividerColor,
+                                )
+                            }
                         }
                     }
                 }

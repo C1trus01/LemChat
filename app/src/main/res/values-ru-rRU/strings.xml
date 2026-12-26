@@ -88,6 +88,9 @@
     <string name="highlight_header_elevated_chat">Выделенное сообщение</string>
     <string name="highlight_header_gigantified_emote">Гигантский эмоут</string>
     <string name="highlight_header_animated_message">Анимированное сообщение</string>
+    <string name="chat_reply_prefix">Ответ для</string>
+    <string name="chat_redeemed">Получена награда</string>
+    <string name="chat_user_redeemed">получает награду</string>
     <string name="highlight_header_reward_no_cost">Использовано: %1$s</string>
     <plurals name="duration_seconds">
         <item quantity="one">%1$d секунду</item>
@@ -238,9 +241,9 @@
     <!-- Room state -->
     <string name="mod_emote_only_on" comment="flex3rs turned on emote-only mode">%1$s включил режим только эмоции</string>
     <string name="mod_emote_only_off" comment="flex3rs turned off emote-only mode">%1$s выключил режим только эмоции</string>
-    <string name="mod_followers_on" comment="flex3rs turned on followers-only mode">%1$s включил режим только для подписчиков канала</string>
-    <string name="mod_followers_on_duration" comment="flex3rs turned on followers-only mode (1 week)">%1$s включил режим только для подписчиков канала (%2$s)</string>
-    <string name="mod_followers_off" comment="flex3rs turned off followers-only mode">%1$s выключил режим только для подписчиков канала</string>
+    <string name="mod_followers_on" comment="flex3rs turned on followers-only mode">%1$s включил режим только для фолловеров</string>
+    <string name="mod_followers_on_duration" comment="flex3rs turned on followers-only mode (1 week)">%1$s включил режим только для фолловеров (%2$s)</string>
+    <string name="mod_followers_off" comment="flex3rs turned off followers-only mode">%1$s выключил режим только для фолловеров</string>
     <string name="mod_unique_chat_on" comment="flex3rs turned on unique-chat mode">%1$s включил режим уникального чата</string>
     <string name="mod_unique_chat_off" comment="flex3rs turned off unique-chat mode">%1$s выключил режим уникального чата</string>
     <string name="mod_slow_on" comment="flex3rs turned on slow mode">%1$s включил медленный режим</string>
@@ -375,12 +378,12 @@
     <string name="room_state_follower_only_duration">Только фолловеры (%1$s)</string>
     <string name="room_state_preset_custom">Другое</string>
     <string name="room_state_follower_any">Любой</string>
-    <string name="room_state_duration_seconds">%1$ds</string>
-    <string name="room_state_duration_minutes">%1$dm</string>
-    <string name="room_state_duration_hours">%1$dh</string>
-    <string name="room_state_duration_days">%1$dd</string>
-    <string name="room_state_duration_weeks">%1$dw</string>
-    <string name="room_state_duration_months">%1$dmo</string>
+    <string name="room_state_duration_seconds">%1$d с</string>
+    <string name="room_state_duration_minutes">%1$d мин</string>
+    <string name="room_state_duration_hours">%1$d ч</string>
+    <string name="room_state_duration_days">%1$d д</string>
+    <string name="room_state_duration_weeks">%1$d нед</string>
+    <string name="room_state_duration_months">%1$d мес</string>
     <string name="mod_actions_room_state_section">Состояние комнаты</string>
     <string name="mod_actions_section">Действия модератора</string>
     <string name="mod_actions_broadcaster_section">Стример</string>
@@ -932,6 +935,14 @@
         <item quantity="many">В эфире %3$s с %1$d зрителями в %2$s</item>
         <item quantity="other">В эфире %3$s с %1$d зрителями в %2$s</item>
     </plurals>
+    <plurals name="stream_viewer_count">
+        <item quantity="one">%1$d зритель</item>
+        <item quantity="few">%1$d зрителя</item>
+        <item quantity="many">%1$d зрителей</item>
+        <item quantity="other">%1$d зрителя</item>
+    </plurals>
+    <string name="stream_info_viewers">Зрители</string>
+    <string name="stream_info_uptime">Время в эфире</string>
     <string name="preference_streaminfo_category_title">Отображать категорию стрима</string>
     <string name="preference_streaminfo_category_summary">Также показывать категорию стрима</string>
     <string name="toggle_input">Переключить строку ввода</string>
@@ -1059,10 +1070,10 @@
     <string name="cmd_fail_raid">Не удалось начать рейд - %1$s</string>
     <string name="cmd_success_unraid">Вы отменили рейд.</string>
     <string name="cmd_fail_unraid">Не удалось отменить рейд - %1$s</string>
-    <string name="cmd_usage_followers">Использование: %1$s [длительность] - Включает режим «только для подписчиков» (только подписчики могут писать в чат). Длительность (необязательно, по умолчанию: 0 минут) должна быть положительным числом с единицей времени (m, h, d, w); максимальная длительность — 3 месяца.</string>
-    <string name="cmd_room_already_followers">Эта комната уже в режиме «только для подписчиков» %1$s.</string>
+    <string name="cmd_usage_followers">Использование: %1$s [длительность] - Включает режим «только для фолловеров» (только фолловеры могут писать в чат). Длительность (необязательно, по умолчанию: 0 минут) задаётся в минутах или с единицей времени (m, h, d, w); максимальная длительность — 3 месяца.</string>
+    <string name="cmd_room_already_followers">Эта комната уже в режиме «только для фолловеров» %1$s.</string>
     <string name="cmd_fail_chat_settings">Не удалось обновить настройки чата - %1$s</string>
-    <string name="cmd_room_not_followers">Эта комната не в режиме «только для подписчиков».</string>
+    <string name="cmd_room_not_followers">Эта комната не в режиме «только для фолловеров».</string>
     <string name="cmd_room_already_emote_only">Эта комната уже в режиме «только эмоуты».</string>
     <string name="cmd_room_not_emote_only">Эта комната не в режиме «только эмоуты».</string>
     <string name="cmd_room_already_subscribers">Эта комната уже в режиме «только для подписчиков канала».</string>

@@ -35,17 +35,16 @@ import io.ktor.util.collections.ConcurrentSet
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -106,8 +105,8 @@ class SevenTVEventApiClient(
                         else -> close()
                     }
                     if (enabled) {
+                        // With a debounce the delay could still run out and close the connection after the app returned
                         appLifecycleListener.appState
-                            .debounce(FLOW_DEBOUNCE)
                             .collectLatest { state ->
                                 if (state == Background) {
                                     val batterySettings = batterySettingsDataStore.settings.first()
@@ -128,55 +127,32 @@ class SevenTVEventApiClient(
 
     val messages = _messages.asSharedFlow()
 
-    suspend fun subscribeUser(userId: String) {
-        if (!chatSettingsDataStore.settings.first().sevenTVLiveEmoteUpdates) {
-            return
-        }
-
+    // Subscriptions are kept while live updates are off, they are sent once a connection is open
+    fun subscribeUser(userId: String) {
         val request = SubscribeRequest.userUpdates(userId)
         addSubscription(request)
     }
 
-    suspend fun subscribeEmoteSet(emoteSetId: String) {
-        if (!chatSettingsDataStore.settings.first().sevenTVLiveEmoteUpdates) {
-            return
-        }
-
+    fun subscribeEmoteSet(emoteSetId: String) {
         val request = SubscribeRequest.emoteSetUpdates(emoteSetId)
         addSubscription(request)
     }
 
-    suspend fun unsubscribeUser(userId: String) {
-        if (!chatSettingsDataStore.settings.first().sevenTVLiveEmoteUpdates) {
-            return
-        }
-
+    fun unsubscribeUser(userId: String) {
         val request = UnsubscribeRequest.userUpdates(userId)
         removeSubscription(request)
     }
 
-    suspend fun unsubscribeEmoteSet(emoteSetId: String) {
-        if (!chatSettingsDataStore.settings.first().sevenTVLiveEmoteUpdates) {
-            return
-        }
-
+    fun unsubscribeEmoteSet(emoteSetId: String) {
         val request = UnsubscribeRequest.emoteSetUpdates(emoteSetId)
         removeSubscription(request)
     }
 
-    suspend fun subscribeChannelCosmetics(channelId: String) {
-        if (!chatSettingsDataStore.settings.first().sevenTVLiveEmoteUpdates) {
-            return
-        }
-
+    fun subscribeChannelCosmetics(channelId: String) {
         SubscribeRequest.channelCosmetics(channelId).forEach(::addSubscription)
     }
 
-    suspend fun unsubscribeChannelCosmetics(channelId: String) {
-        if (!chatSettingsDataStore.settings.first().sevenTVLiveEmoteUpdates) {
-            return
-        }
-
+    fun unsubscribeChannelCosmetics(channelId: String) {
         UnsubscribeRequest.channelCosmetics(channelId).forEach(::removeSubscription)
     }
 
@@ -316,9 +292,9 @@ class SevenTVEventApiClient(
                                 delay(RECONNECT_BASE_DELAY + randomJitter())
                             }
                         }
-                    } catch (t: CancellationException) {
-                        throw t
                     } catch (t: Throwable) {
+                        // Ktor also throws a CancellationException for a send on a closed socket, that one has to be retried
+                        ensureActive()
                         logger.error { "[7TV Event-Api] connection failed: $t" }
                         session = null
 
@@ -478,6 +454,5 @@ class SevenTVEventApiClient(
         private const val MAX_JITTER = 250L
         private val RECONNECT_BASE_DELAY = 1.seconds
         private const val RECONNECT_MAX_BACKOFF_STEPS = 6
-        private val FLOW_DEBOUNCE = 2.seconds
     }
 }

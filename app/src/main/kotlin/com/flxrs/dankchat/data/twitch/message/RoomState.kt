@@ -71,13 +71,13 @@ data class RoomState(
                 }
 
                 RoomStateTag.SLOW -> {
-                    TextResource.Res(R.string.room_state_slow_mode_duration, persistentListOf(DateTimeUtils.formatSeconds(value)))
+                    TextResource.Res(R.string.room_state_slow_mode_duration, persistentListOf(compactDuration(value)))
                 }
 
                 RoomStateTag.FOLLOW -> {
                     when (value) {
                         0 -> TextResource.Res(R.string.room_state_follower_only)
-                        else -> TextResource.Res(R.string.room_state_follower_only_duration, persistentListOf(DateTimeUtils.formatSeconds(value * 60)))
+                        else -> TextResource.Res(R.string.room_state_follower_only_duration, persistentListOf(compactDuration(value * 60)))
                     }
                 }
             }
@@ -92,3 +92,18 @@ data class RoomState(
         default: Int,
     ): Int = tags[tag.ircTag]?.toIntOrNull() ?: default
 }
+
+internal fun compactDuration(seconds: Int): TextResource =
+    DateTimeUtils.decomposeSeconds(seconds).map { part ->
+        val unit =
+            when (part.unit) {
+                DateTimeUtils.DurationUnit.WEEKS -> R.string.room_state_duration_weeks
+                DateTimeUtils.DurationUnit.DAYS -> R.string.room_state_duration_days
+                DateTimeUtils.DurationUnit.HOURS -> R.string.room_state_duration_hours
+                DateTimeUtils.DurationUnit.MINUTES -> R.string.room_state_duration_minutes
+                DateTimeUtils.DurationUnit.SECONDS -> R.string.room_state_duration_seconds
+            }
+        TextResource.Res(unit, persistentListOf(part.value))
+    }.reduceOrNull { left, right ->
+        TextResource.Res(R.string.duration_join_2, persistentListOf(left, right))
+    } ?: TextResource.Res(R.string.room_state_duration_seconds, persistentListOf(0))

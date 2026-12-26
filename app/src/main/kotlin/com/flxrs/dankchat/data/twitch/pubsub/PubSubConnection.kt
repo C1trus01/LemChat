@@ -18,13 +18,13 @@ import io.ktor.util.collections.ConcurrentSet
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -169,9 +169,9 @@ class PubSubConnection(
                                 delay(RECONNECT_BASE_DELAY + randomJitter())
                             }
                         }
-                    } catch (t: CancellationException) {
-                        throw t
                     } catch (t: Throwable) {
+                        // Ktor also throws a CancellationException for a send on a closed socket, that one has to be retried
+                        ensureActive()
                         logger.error { "[PubSub $tag] connection failed: $t" }
                         session = null
                         receiveChannel.trySend(PubSubEvent.Closed)
@@ -434,7 +434,7 @@ class PubSubConnection(
         private val RECONNECT_BASE_DELAY = 1.seconds
         private const val RECONNECT_MAX_BACKOFF_STEPS = 6
         private val PING_INTERVAL = 5.minutes
-        private const val PING_PAYLOAD = "{\"type\":\"PING\"}"
+        private const val PING_PAYLOAD = """{"type":"PING"}"""
         private const val PUBSUB_URL = "wss://pubsub-edge.twitch.tv"
         private val POINT_REDEMPTION_TOPICS = setOf("reward-redeemed", "automatic-reward-redeemed")
     }
