@@ -48,6 +48,7 @@ fun HexColorPicker(
     showAlpha: Boolean,
     onColorChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onValidityChange: ((Boolean) -> Unit)? = null,
 ) {
     val controller = rememberColorPickerController()
     val initialColor = remember { Color(color) }
@@ -130,6 +131,7 @@ fun HexColorPicker(
                     onColorChange(newColor)
                 },
                 modifier = Modifier.width(180.dp),
+                onValidityChange = onValidityChange,
             )
         }
     }
@@ -161,31 +163,27 @@ private fun HexInputField(
     showAlpha: Boolean,
     onColorChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onValidityChange: ((Boolean) -> Unit)? = null,
 ) {
     val maxLength = if (showAlpha) 8 else 6
-    var isFocused by remember { mutableStateOf(false) }
-    var text by remember { mutableStateOf(formatHex(color, showAlpha)) }
-
-    SideEffect(color, showAlpha) {
-        if (!isFocused) {
-            text = formatHex(color, showAlpha)
-        }
-    }
+    var text by remember(color, showAlpha) { mutableStateOf(formatHex(color, showAlpha)) }
+    val valid = text.length == maxLength && text.all { it.isHexDigit() }
+    SideEffect(valid) { onValidityChange?.invoke(valid) }
 
     OutlinedTextField(
-        modifier = modifier.onFocusChanged { focusState ->
-            val wasFocused = isFocused
-            isFocused = focusState.isFocused
-            if (wasFocused && !focusState.isFocused) {
-                text = formatHex(color, showAlpha)
-            }
+        modifier = modifier.onFocusChanged {
+            if (!it.isFocused && onValidityChange == null) text = formatHex(color, showAlpha)
         },
         value = text,
+        isError = !valid,
         onValueChange = { input ->
-            val filtered = input.filter { it.isHexDigit() }.take(maxLength)
-            text = filtered
-            if (filtered.length == maxLength) {
-                parseHex(filtered, showAlpha)?.let(onColorChange)
+            val digits = when (onValidityChange) {
+                null -> input.filter { it.isHexDigit() }.take(maxLength)
+                else -> input.trim().removePrefix("#")
+            }
+            text = digits
+            if (digits.length == maxLength && digits.all { it.isHexDigit() }) {
+                parseHex(digits, showAlpha)?.let(onColorChange)
             }
         },
         prefix = { Text("#") },

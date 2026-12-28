@@ -269,7 +269,7 @@
     <string name="multi_entry_add_entry">Add an entry</string>
     <string name="login_expired">Login expired! Try logging in again.</string>
     <string name="message_history_disclaimer_title">Message history disclaimer</string>
-    <string name="message_history_disclaimer_message">LemChat loads historical messages from a third-party service on startup.\nTo get the messages, LemChat sends the names of the channels you have open to that service.\nThe service temporarily stores messages for channels you (and others) visit to provide the service.\n\n- To not use this feature, click Opt-Out below or disable message history loading in the settings later.\n- You can learn more about the service and disable message history for your own channel by visiting https://recent-messages.robotty.de/</string>
+    <string name="message_history_disclaimer_message">LemChat loads messages from a third-party service on startup and after reconnecting.\nTo get the messages, LemChat sends the names of the channels you have open to that service.\nThe service temporarily stores messages for channels you (and others) visit to provide the service.\n\n- To not use this feature, click Opt-Out below or disable message history loading in the settings later.\n- You can learn more about the service and disable message history for your own channel by visiting https://recent-messages.robotty.de/</string>
     <string name="dialog_optin">Opt-in</string>
     <string name="dialog_optout">Opt-out</string>
     <string name="more">More</string>
@@ -592,10 +592,10 @@
     <string name="preference_suggestions_commands_desc">Trigger with /</string>
     <string name="preference_suggestions_supibot">Supibot commands</string>
     <string name="preference_suggestions_supibot_desc">Trigger with $</string>
-    <string name="preference_load_message_history_title">Load message history on start</string>
+    <string name="preference_load_message_history_title">Load history when opening a chat</string>
     <string name="preference_load_message_history_key" translatable="false">load_message_history_key</string>
     <string name="preference_load_messages_on_reconnect_title">Load message history after a reconnect</string>
-    <string name="preference_load_messages_on_reconnect_summary">Attempts to fetch missed messages that were not received during connection drops</string>
+    <string name="preference_load_messages_on_reconnect_summary">Request missed messages from a third-party service after reconnecting, even if history is disabled when opening a chat</string>
     <string name="preference_load_messages_on_reconnect__key" translatable="false">load_messages_on_reconnect_key</string>
     <string name="preference_message_history_header">Message history</string>
     <string name="preference_message_history_dashboard_title">Open dashboard</string>
@@ -1009,7 +1009,7 @@
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_history_title">Message History</string>
-    <string name="onboarding_history_body">LemChat loads historical messages from a third-party service on startup. To get the messages, LemChat sends the names of the channels you have open to that service. The service temporarily stores messages for channels you (and others) visit to provide the service.\n\nYou can change this later in the settings or learn more at https://recent-messages.robotty.de/</string>
+    <string name="onboarding_history_body">If you enable history, LemChat sends channel names to a third-party service when you open a chat or reconnect. The service temporarily stores messages from those channels.\n\nYou can change these two settings separately in Chat settings. Learn more at https://recent-messages.robotty.de/</string>
     <string name="onboarding_history_enable">Enable</string>
     <string name="onboarding_history_disable">Disable</string>
     <string name="onboarding_notifications_title">Notifications</string>
@@ -1179,4 +1179,12 @@
     <string name="app_update_dialog_retry">Try again</string>
     <string name="app_update_dialog_later_hint">You can also install it later in the settings.</string>
     <string name="app_update_dialog_not_installable">This update can\'t be installed over the app you have.</string>
+    <string name="appearance_custom_color">Custom color</string>
+    <string name="appearance_preview">Chat preview</string>
+    <string name="appearance_preview_hello">Hey everyone!</string>
+    <string name="appearance_preview_question">How’s the sound?</string>
+    <string name="appearance_preview_reply">Sounds great 👍</string>
+    <string name="regex_help">Regular expression help</string>
+    <string name="settings_search">Search settings</string>
+    <string name="settings_no_matches">No settings found</string>
 </resources>

@@ -70,6 +70,7 @@ class DankChatApplication :
 
     override fun onCreate() {
         super.onCreate()
+        AppLanguage.migrate(this)
         startKoin<DankChatKoinApp> {
             androidContext(this@DankChatApplication)
         }

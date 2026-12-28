@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flxrs.dankchat.R
+import com.flxrs.dankchat.preferences.overview.searchTarget
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.AutoDisableInput
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.CheckeredMessages
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.CompactChannelInfo
@@ -152,6 +153,7 @@ private fun AppearanceSettingsContent(
                 theme = settings.theme,
                 trueDarkTheme = settings.trueDarkTheme,
                 accentColor = settings.accentColor,
+                customArgb = settings.customAccentArgb,
                 paletteStyle = settings.paletteStyle,
                 onInteraction = onSuspendingInteraction,
             )
@@ -351,6 +353,7 @@ private fun DisplayCategory(
             summary = summary,
         )
 
+        ChatAppearancePreview(value.roundToInt(), lineSeparator, checkeredMessages)
         SwitchPreferenceItem(
             title = stringResource(R.string.preference_keep_screen_on_title),
             isChecked = keepScreenOn,
@@ -376,13 +379,14 @@ private fun ThemeCategory(
     theme: ThemePreference,
     trueDarkTheme: Boolean,
     accentColor: AccentColor?,
+    customArgb: Int?,
     paletteStyle: PaletteStylePreference,
     onInteraction: suspend (AppearanceSettingsInteraction) -> Unit,
 ) {
     val activity = LocalActivity.current as? ComponentActivity
     val scope = rememberCoroutineScope()
     val themeState = rememberThemeState(theme, trueDarkTheme, isSystemInDarkTheme())
-    val hasCustomAccent = accentColor != null
+    val hasCustomAccent = accentColor != null || customArgb != null
     PreferenceCategory(
         title = stringResource(R.string.preference_theme_title),
     ) {
@@ -402,6 +406,10 @@ private fun ThemeCategory(
         )
         AccentColorPicker(
             selectedColor = accentColor,
+            customArgb = customArgb,
+            onCustomSelect = { argb ->
+                scope.launch { onInteraction(AppearanceSettingsInteraction.SetAccentColor(null, argb)) }
+            },
             onColorSelect = { color ->
                 scope.launch { onInteraction(AppearanceSettingsInteraction.SetAccentColor(color)) }
             },
@@ -478,17 +486,21 @@ private fun getFontSizeSummary(
 @Composable
 private fun AccentColorPicker(
     selectedColor: AccentColor?,
+    customArgb: Int?,
+    onCustomSelect: (Int) -> Unit,
     onColorSelect: (AccentColor?) -> Unit,
 ) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+    val title = stringResource(R.string.preference_accent_color_title)
+    Column(modifier = Modifier.searchTarget(title).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(
-            text = stringResource(R.string.preference_accent_color_title),
+            text = title,
             style = MaterialTheme.typography.bodyLarge,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = when (selectedColor) {
-                null -> stringResource(R.string.preference_accent_color_summary_default)
+            text = when {
+                customArgb != null -> accentHex(customArgb)
+                selectedColor == null -> stringResource(R.string.preference_accent_color_summary_default)
                 else -> stringResource(selectedColor.labelRes)
             },
             style = MaterialTheme.typography.bodyMedium,
@@ -502,7 +514,7 @@ private fun AccentColorPicker(
             // System default option
             AccentColorCircle(
                 color = null,
-                isSelected = selectedColor == null,
+                isSelected = customArgb == null && selectedColor == null,
                 onClick = { onColorSelect(null) },
             )
             // Preset colors
@@ -514,6 +526,7 @@ private fun AccentColorPicker(
                 )
             }
         }
+        CustomAccentButton(customArgb, selectedColor?.seedColor, onCustomSelect)
     }
 }
 

@@ -450,7 +450,7 @@ private fun MessageIgnoreItem(
                 )
                 IconButton(
                     onClick = { launcher.openUri(HighlightsViewModel.REGEX_INFO_URL) },
-                    content = { Icon(Icons.Outlined.Info, contentDescription = "regex info") },
+                    content = { Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.regex_help)) },
                     enabled = item.enabled,
                     modifier =
                         Modifier
@@ -534,7 +534,7 @@ private fun UserIgnoreItem(
                     )
                     IconButton(
                         onClick = { launcher.openUri(HighlightsViewModel.REGEX_INFO_URL) },
-                        content = { Icon(Icons.Outlined.Info, contentDescription = "regex info") },
+                        content = { Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.regex_help)) },
                         enabled = item.enabled,
                         modifier =
                             Modifier

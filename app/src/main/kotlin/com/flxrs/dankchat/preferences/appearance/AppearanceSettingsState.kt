@@ -57,6 +57,7 @@ sealed interface AppearanceSettingsInteraction {
 
     data class SetAccentColor(
         val color: AccentColor?,
+        val customArgb: Int? = null,
     ) : AppearanceSettingsInteraction
 
     data class SetPaletteStyle(

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flxrs.dankchat.data.auth.AuthDataStore
 import com.flxrs.dankchat.preferences.DankChatPreferenceStore
+import com.flxrs.dankchat.preferences.chat.ChatSettings
 import com.flxrs.dankchat.preferences.chat.ChatSettingsDataStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,7 +70,7 @@ class OnboardingViewModel(
     fun onMessageHistoryDecision(enabled: Boolean) {
         _state.update { it.copy(messageHistoryDecided = true) }
         viewModelScope.launch {
-            chatSettingsDataStore.update { it.copy(loadMessageHistory = enabled) }
+            chatSettingsDataStore.update { it.withInitialHistoryChoice(enabled) }
         }
     }
 
@@ -81,3 +82,6 @@ class OnboardingViewModel(
         }
     }
 }
+
+internal fun ChatSettings.withInitialHistoryChoice(enabled: Boolean): ChatSettings =
+    copy(loadMessageHistory = enabled, loadMessageHistoryOnReconnect = enabled)

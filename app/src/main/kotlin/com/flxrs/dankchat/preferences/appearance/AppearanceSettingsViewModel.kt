@@ -26,7 +26,7 @@ class AppearanceSettingsViewModel(
     init {
         viewModelScope.launch {
             val current = dataStore.current()
-            if (current.accentColor != null && current.paletteStyle == PaletteStylePreference.SystemDefault) {
+            if ((current.accentColor != null || current.customAccentArgb != null) && current.paletteStyle == PaletteStylePreference.SystemDefault) {
                 dataStore.update { it.copy(paletteStyle = PaletteStylePreference.TonalSpot) }
             }
         }
@@ -62,12 +62,7 @@ class AppearanceSettingsViewModel(
                 is AppearanceSettingsInteraction.SwipeNavigation -> dataStore.update { it.copy(swipeNavigation = interaction.value) }
 
                 is AppearanceSettingsInteraction.SetAccentColor -> dataStore.update { settings ->
-                    val adjustedPaletteStyle = when {
-                        interaction.color != null && settings.paletteStyle == PaletteStylePreference.SystemDefault -> PaletteStylePreference.TonalSpot
-                        interaction.color == null && settings.paletteStyle == PaletteStylePreference.TonalSpot -> PaletteStylePreference.SystemDefault
-                        else -> settings.paletteStyle
-                    }
-                    settings.copy(accentColor = interaction.color, paletteStyle = adjustedPaletteStyle)
+                    settings.withAccent(interaction.color, interaction.customArgb)
                 }
 
                 is AppearanceSettingsInteraction.SetPaletteStyle -> dataStore.update { it.copy(paletteStyle = interaction.style) }

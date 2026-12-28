@@ -71,8 +71,8 @@ fun DankChatTheme(content: @Composable () -> Unit) {
     val paletteStyle = settings.paletteStyle.toPaletteStyle()
     val dynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-    val useSystemColors = accentColor == null && settings.paletteStyle == PaletteStylePreference.SystemDefault
-    val seedColor = accentColor?.seedColor ?: when {
+    val useSystemColors = settings.customAccentArgb == null && accentColor == null && settings.paletteStyle == PaletteStylePreference.SystemDefault
+    val seedColor = settings.customAccentArgb?.let { Color(it) } ?: accentColor?.seedColor ?: when {
         dynamicColor -> dynamicLightColorScheme(LocalContext.current).primary
         else -> null
     }
@@ -98,7 +98,7 @@ fun DankChatTheme(content: @Composable () -> Unit) {
                 style = paletteStyle,
             )
             // A tonal palette would mute the accent, so the default look keeps its exact colors
-            val isCitrusLook = accentColor == AccentColor.Citrus && paletteStyle == PaletteStyle.TonalSpot
+            val isCitrusLook = settings.customAccentArgb == null && accentColor == AccentColor.Citrus && paletteStyle == PaletteStyle.TonalSpot
             remember(seededScheme, isCitrusLook, trueDarkTheme) {
                 when {
                     isCitrusLook -> seededScheme.withCitrusDarkColors(trueDarkTheme)

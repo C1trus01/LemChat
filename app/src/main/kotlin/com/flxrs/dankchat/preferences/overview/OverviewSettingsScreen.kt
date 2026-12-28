@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -35,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -126,6 +128,7 @@ private fun OverviewSettingsScreen(
     onLogout: () -> Unit,
     onNavigate: (SettingsNavigation) -> Unit,
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
@@ -140,111 +143,141 @@ private fun OverviewSettingsScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = onBack,
-                        content = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") },
+                        content = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) },
                     )
                 },
             )
         },
     ) { padding ->
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(top = 16.dp, start = 16.dp, end = 16.dp)
-                    .verticalScroll(rememberScrollState()),
-        ) {
-            PreferenceItem(
-                title = stringResource(R.string.preference_appearance_header),
-                icon = Icons.Default.Palette,
-                onClick = { onNavigate(SettingsNavigation.Appearance) },
-            )
-            LanguagePreference()
-            PreferenceItem(
-                title = stringResource(R.string.preference_highlights_ignores_header),
-                icon = Icons.Default.NotificationsActive,
-                onClick = { onNavigate(SettingsNavigation.Notifications) },
-            )
-            PreferenceItem(stringResource(R.string.preference_chat_header), Icons.Default.Forum, onClick = {
-                onNavigate(SettingsNavigation.Chat)
-            })
-            PreferenceItem(stringResource(R.string.preference_streams_header), Icons.Default.PlayArrow, onClick = {
-                onNavigate(SettingsNavigation.Streams)
-            })
-            PreferenceItem(stringResource(R.string.preference_battery_header), Icons.Default.BatterySaver, onClick = {
-                onNavigate(SettingsNavigation.Battery)
-            })
-            PreferenceItem(stringResource(R.string.preference_tools_header), Icons.Default.Construction, onClick = {
-                onNavigate(SettingsNavigation.Tools)
-            })
-            PreferenceItem(stringResource(R.string.preference_developer_header), Icons.Default.DeveloperMode, onClick = {
-                onNavigate(SettingsNavigation.Developer)
-            })
-
-            AnimatedVisibility(hasChangelog) {
-                PreferenceItem(stringResource(R.string.preference_whats_new_header), Icons.Default.FiberNew, onClick = {
-                    onNavigate(SettingsNavigation.Changelog)
-                })
-            }
-
-            AnimatedVisibility(showDankChatAccount) {
-                PreferenceItem(stringResource(R.string.preference_dankchat_account_title), Icons.Default.ManageAccounts, onClick = {
-                    onNavigate(SettingsNavigation.DankChatAccount)
-                })
-            }
-
-            PreferenceItem(
-                title = stringResource(R.string.app_update_title),
-                icon = Icons.Default.SystemUpdate,
-                summary = appUpdateSummary(updateState),
-                onClick = onUpdateClick,
-            )
-            PreferenceItem(stringResource(R.string.logout), Icons.AutoMirrored.Default.ExitToApp, isEnabled = isLoggedIn, onClick = onLogout)
-            SecretDankerModeTrigger {
-                PreferenceCategoryWithSummary(
-                    title = {
-                        PreferenceCategoryTitle(
-                            text = stringResource(R.string.preference_about_header),
-                            modifier = Modifier.dankClickable(),
-                        )
-                    },
-                ) {
-                    val aboutSummary = stringResource(R.string.preference_about_summary, BuildConfig.VERSION_NAME)
-                    val aboutBasedOn = stringResource(R.string.preference_about_based_on)
-                    val aboutTos = stringResource(R.string.preference_about_tos)
-                    val annotated =
-                        buildAnnotatedString {
-                            append(aboutSummary)
-                            appendLine()
-                            withLink(link = buildLinkAnnotation(LEMCHAT_URL)) {
-                                append(LEMCHAT_URL)
-                            }
-                            appendLine()
-                            appendLine()
-                            append(aboutBasedOn)
-                            appendLine()
-                            withLink(link = buildLinkAnnotation(DANKCHAT_URL)) {
-                                append(DANKCHAT_URL)
-                            }
-                            appendLine()
-                            appendLine()
-                            append(aboutTos)
-                            appendLine()
-                            withLink(link = buildLinkAnnotation(TWITCH_TOS_URL)) {
-                                append(TWITCH_TOS_URL)
-                            }
-                            appendLine()
-                            appendLine()
-                            val licenseText = stringResource(R.string.open_source_licenses)
-                            withLink(link = buildClickableAnnotation(text = licenseText, onClick = { onNavigate(SettingsNavigation.About) })) {
-                                append(licenseText)
-                            }
+        Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
+            SettingsSearchField(query) { query = it }
+            if (query.isNotBlank()) {
+                androidx.activity.compose.BackHandler { query = "" }
+                androidx.compose.runtime.key(query) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        SettingsResults(query, onNavigate) { language, update ->
+                            if (language) LanguagePreference()
+                            if (update) UpdatePreference(updateState, onUpdateClick)
                         }
-                    PreferenceSummary(annotated, Modifier.padding(top = 16.dp))
+                        NavigationBarSpacer()
+                    }
                 }
+            } else {
+                OverviewSections(isLoggedIn, hasChangelog, showDankChatAccount, updateState, onUpdateClick, onLogout, onNavigate)
             }
-            NavigationBarSpacer()
         }
+    }
+}
+
+@Composable
+private fun UpdatePreference(updateState: AppUpdateState, onUpdateClick: () -> Unit) {
+    PreferenceItem(
+        title = stringResource(R.string.app_update_title),
+        icon = Icons.Default.SystemUpdate,
+        summary = appUpdateSummary(updateState),
+        onClick = onUpdateClick,
+    )
+}
+
+@Composable
+private fun OverviewSections(
+    isLoggedIn: Boolean,
+    hasChangelog: Boolean,
+    showDankChatAccount: Boolean,
+    updateState: AppUpdateState,
+    onUpdateClick: () -> Unit,
+    onLogout: () -> Unit,
+    onNavigate: (SettingsNavigation) -> Unit,
+) {
+    Column(Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
+        PreferenceItem(
+            title = stringResource(R.string.preference_appearance_header),
+            icon = Icons.Default.Palette,
+            onClick = { onNavigate(SettingsNavigation.Appearance) },
+        )
+        LanguagePreference()
+        HorizontalDivider()
+        PreferenceItem(
+            title = stringResource(R.string.preference_highlights_ignores_header),
+            icon = Icons.Default.NotificationsActive,
+            onClick = { onNavigate(SettingsNavigation.Notifications) },
+        )
+        PreferenceItem(stringResource(R.string.preference_chat_header), Icons.Default.Forum, onClick = {
+            onNavigate(SettingsNavigation.Chat)
+        })
+        PreferenceItem(stringResource(R.string.preference_streams_header), Icons.Default.PlayArrow, onClick = {
+            onNavigate(SettingsNavigation.Streams)
+        })
+        PreferenceItem(stringResource(R.string.preference_battery_header), Icons.Default.BatterySaver, onClick = {
+            onNavigate(SettingsNavigation.Battery)
+        })
+        HorizontalDivider()
+        PreferenceItem(stringResource(R.string.preference_tools_header), Icons.Default.Construction, onClick = {
+            onNavigate(SettingsNavigation.Tools)
+        })
+        PreferenceItem(stringResource(R.string.preference_developer_header), Icons.Default.DeveloperMode, onClick = {
+            onNavigate(SettingsNavigation.Developer)
+        })
+
+        AnimatedVisibility(hasChangelog) {
+            PreferenceItem(stringResource(R.string.preference_whats_new_header), Icons.Default.FiberNew, onClick = {
+                onNavigate(SettingsNavigation.Changelog)
+            })
+        }
+
+        AnimatedVisibility(showDankChatAccount) {
+            PreferenceItem(stringResource(R.string.preference_dankchat_account_title), Icons.Default.ManageAccounts, onClick = {
+                onNavigate(SettingsNavigation.DankChatAccount)
+            })
+        }
+
+        HorizontalDivider()
+        UpdatePreference(updateState, onUpdateClick)
+        PreferenceItem(stringResource(R.string.logout), Icons.AutoMirrored.Default.ExitToApp, isEnabled = isLoggedIn, onClick = onLogout)
+        SecretDankerModeTrigger {
+            PreferenceCategoryWithSummary(
+                title = {
+                    PreferenceCategoryTitle(
+                        text = stringResource(R.string.preference_about_header),
+                        modifier = Modifier.dankClickable(),
+                    )
+                },
+            ) {
+                val aboutSummary = stringResource(R.string.preference_about_summary, BuildConfig.VERSION_NAME)
+                val aboutBasedOn = stringResource(R.string.preference_about_based_on)
+                val aboutTos = stringResource(R.string.preference_about_tos)
+                val annotated =
+                    buildAnnotatedString {
+                        append(aboutSummary)
+                        appendLine()
+                        withLink(link = buildLinkAnnotation(LEMCHAT_URL)) {
+                            append(LEMCHAT_URL)
+                        }
+                        appendLine()
+                        appendLine()
+                        append(aboutBasedOn)
+                        appendLine()
+                        withLink(link = buildLinkAnnotation(DANKCHAT_URL)) {
+                            append(DANKCHAT_URL)
+                        }
+                        appendLine()
+                        appendLine()
+                        append(aboutTos)
+                        appendLine()
+                        withLink(link = buildLinkAnnotation(TWITCH_TOS_URL)) {
+                            append(TWITCH_TOS_URL)
+                        }
+                        appendLine()
+                        appendLine()
+                        val licenseText = stringResource(R.string.open_source_licenses)
+                        withLink(link = buildClickableAnnotation(text = licenseText, onClick = { onNavigate(SettingsNavigation.About) })) {
+                            append(licenseText)
+                        }
+                    }
+                PreferenceSummary(annotated, Modifier.padding(top = 16.dp))
+            }
+        }
+        NavigationBarSpacer()
     }
 }
 

@@ -32,11 +32,11 @@ android {
         applicationId = "io.github.c1trus01.lemchat"
         minSdk = 30
         targetSdk = 36
-        versionCode = 10005
-        versionName = "1.0.5"
+        versionCode = 10006
+        versionName = "1.0.6"
     }
 
-    androidResources { generateLocaleConfig = true }
+    androidResources { localeFilters += listOf("en", "ru") }
 
     val localProperties = gradleLocalProperties(rootDir, providers)
     signingConfigs {

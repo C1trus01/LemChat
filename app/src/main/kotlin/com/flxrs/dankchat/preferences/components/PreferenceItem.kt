@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Palette
@@ -37,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.flxrs.dankchat.preferences.overview.searchTarget
 import com.flxrs.dankchat.ui.theme.DankChatTheme
 import com.flxrs.dankchat.utils.compose.ContentAlpha
 import kotlin.math.roundToInt
@@ -195,6 +195,7 @@ private fun HorizontalPreferenceItemWrapper(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .searchTarget(title)
                 .heightIn(48.dp)
                 .clickable(
                     enabled = isEnabled,
@@ -231,6 +232,7 @@ private fun VerticalPreferenceItemWrapper(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .searchTarget(title)
                 .heightIn(48.dp)
                 .clickable(
                     enabled = isEnabled,
@@ -280,8 +282,6 @@ private fun RowScope.PreferenceItemContent(
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            autoSize = TextAutoSize.StepBased(maxFontSize = MaterialTheme.typography.titleMedium.fontSize),
-            maxLines = 1,
             color = color,
         )
         if (summary != null) {

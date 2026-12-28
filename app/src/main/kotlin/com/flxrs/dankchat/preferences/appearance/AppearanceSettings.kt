@@ -61,6 +61,7 @@ data class ThemeSettings(
     val trueDarkTheme: Boolean = false,
     val accentColor: AccentColor? = AccentColor.Citrus,
     val paletteStyle: PaletteStylePreference = PaletteStylePreference.SystemDefault,
+    val customAccentArgb: Int? = null,
 )
 
 @Serializable
@@ -91,9 +92,26 @@ data class AppearanceSettings(
     val inputActions: List<InputAction> = emptyList(),
     val pinnedHubAction: HubAction = HubAction.Stream,
     val channelBarLayout: ChannelBarLayout = ChannelBarLayout.TwoRows,
+    val customAccentArgb: Int? = null,
 ) {
     val themeSettings: ThemeSettings
-        get() = ThemeSettings(theme = theme, trueDarkTheme = trueDarkTheme, accentColor = accentColor, paletteStyle = paletteStyle)
+        get() = ThemeSettings(
+            theme = theme,
+            trueDarkTheme = trueDarkTheme,
+            accentColor = accentColor,
+            paletteStyle = paletteStyle,
+            customAccentArgb = customAccentArgb,
+        )
+
+    fun withAccent(color: AccentColor?, customArgb: Int? = null): AppearanceSettings {
+        val system = color == null && customArgb == null
+        val style = when {
+            !system && paletteStyle == PaletteStylePreference.SystemDefault -> PaletteStylePreference.TonalSpot
+            system && paletteStyle == PaletteStylePreference.TonalSpot -> PaletteStylePreference.SystemDefault
+            else -> paletteStyle
+        }
+        return copy(accentColor = color.takeIf { customArgb == null }, customAccentArgb = customArgb, paletteStyle = style)
+    }
 }
 
 enum class ThemePreference { System, Dark, Light }

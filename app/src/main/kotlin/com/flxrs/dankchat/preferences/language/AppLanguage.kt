@@ -19,13 +19,25 @@ object AppLanguage {
     private const val PREFS_NAME = "app_language"
     private const val KEY_TAG = "tag"
 
-    // One per translation in res, the two languages the fork is written in come first
-    val AVAILABLE: List<String> =
-        listOf("en", "ru-RU") +
-            listOf(
-                "ar", "be-BY", "bg", "ca", "cs", "da", "de-DE", "el", "es-ES", "fa-IR", "fi-FI", "fr-FR", "hu-HU", "id-ID", "it", "ja-JP", "kk-KZ", "ko",
-                "nl", "no", "or-IN", "pl-PL", "pt-BR", "pt-PT", "ro", "sr", "sv", "tr-TR", "uk-UA", "vi", "zh-CN", "zh-Hant-TW",
-            )
+    val AVAILABLE = listOf("ru", "en")
+
+    internal fun matchAvailable(tags: String): String =
+        Locale.forLanguageTag(tags.substringBefore(',')).language.takeIf { it in AVAILABLE } ?: SYSTEM
+
+    // Migrate old per-app choices, without changing Android's system language.
+    fun migrate(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val manager = context.getSystemService(LocaleManager::class.java)
+            val old = manager.applicationLocales.toLanguageTags()
+            val selected = matchAvailable(old)
+            if (old != selected) manager.applicationLocales = LocaleList.forLanguageTags(selected)
+        } else {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val old = prefs.getString(KEY_TAG, SYSTEM).orEmpty()
+            val selected = matchAvailable(old)
+            if (old != selected) prefs.edit { putString(KEY_TAG, selected) }
+        }
+    }
 
     fun current(context: Context): String {
         val tag =
@@ -40,6 +52,7 @@ object AppLanguage {
         context: Context,
         tag: String,
     ) {
+        require(tag == SYSTEM || tag in AVAILABLE)
         when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
                 context.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tag)
@@ -56,7 +69,7 @@ object AppLanguage {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             return base
         }
-        val tag = base.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_TAG, SYSTEM).orEmpty()
+        val tag = current(base)
         if (tag == SYSTEM) {
             return base
         }
@@ -65,25 +78,9 @@ object AppLanguage {
         return base.createConfigurationContext(configuration)
     }
 
-    /** The language in its own words, since someone looking for it may not read the current one. */
-    fun displayName(tag: String): String {
-        val locale = Locale.forLanguageTag(tag)
-        val name =
-            when (locale.language) {
-                // These come in two variants that would read the same
-                "pt", "zh" -> locale.getDisplayName(locale)
-                else -> locale.getDisplayLanguage(locale)
-            }
-        return name.replaceFirstChar { it.titlecase(locale) }
-    }
-
-    // The system settings can hand back a plain language where the list has a regional one
-    private fun matchAvailable(tag: String): String {
-        val first = tag.substringBefore(',')
-        if (first in AVAILABLE) {
-            return first
-        }
-        val language = Locale.forLanguageTag(first).language
-        return AVAILABLE.firstOrNull { Locale.forLanguageTag(it).language == language } ?: SYSTEM
+    fun displayName(tag: String): String = when (tag) {
+        "ru" -> "Русский"
+        "en" -> "English"
+        else -> error("Unsupported language")
     }
 }

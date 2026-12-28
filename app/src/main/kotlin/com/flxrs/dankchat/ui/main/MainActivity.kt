@@ -1,7 +1,5 @@
 package com.flxrs.dankchat.ui.main
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -20,7 +18,6 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
@@ -62,6 +59,7 @@ import com.flxrs.dankchat.preferences.notifications.ignores.IgnoresScreen
 import com.flxrs.dankchat.preferences.overview.OverviewSettingsScreen
 import com.flxrs.dankchat.preferences.language.AppLanguage
 import com.flxrs.dankchat.preferences.overview.SettingsNavigation
+import com.flxrs.dankchat.preferences.overview.SettingsSearchHost
 import com.flxrs.dankchat.preferences.stream.StreamsSettingsScreen
 import com.flxrs.dankchat.preferences.tools.ToolsSettingsScreen
 import com.flxrs.dankchat.preferences.tools.tts.TTSUserIgnoreListScreen
@@ -75,8 +73,6 @@ import com.flxrs.dankchat.ui.onboarding.OnboardingDataStore
 import com.flxrs.dankchat.ui.onboarding.OnboardingScreen
 import com.flxrs.dankchat.ui.update.AppUpdatePrompt
 import com.flxrs.dankchat.ui.theme.DankChatTheme
-import com.flxrs.dankchat.utils.extensions.hasPermission
-import com.flxrs.dankchat.utils.extensions.isAtLeastTiramisu
 import com.flxrs.dankchat.utils.extensions.isInSupportedPictureInPictureMode
 import com.flxrs.dankchat.utils.extensions.keepScreenOn
 import com.flxrs.dankchat.utils.extensions.parcelable
@@ -97,11 +93,6 @@ class MainActivity : ComponentActivity() {
     private val mainEventBus: MainEventBus by inject()
     private val onboardingDataStore: OnboardingDataStore by inject()
     private val chatTTSPlayer: ChatTTSPlayer by inject()
-
-    private val requestPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-            startService()
-        }
 
     private val requestImageCapture =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -185,7 +176,7 @@ class MainActivity : ComponentActivity() {
                     AppUpdatePrompt()
                 }
 
-                Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                SettingsSearchHost(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     NavHost(
                         navController = navController,
                         startDestination = if (onboardingCompleted) Main else Onboarding,
@@ -510,15 +501,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @SuppressLint("InlinedApi")
     override fun onStart() {
         super.onStart()
-        val hasCompletedOnboarding = onboardingDataStore.current().hasCompletedOnboarding
-        val needsNotificationPermission = hasCompletedOnboarding && isAtLeastTiramisu && !hasPermission(Manifest.permission.POST_NOTIFICATIONS)
-        when {
-            needsNotificationPermission -> requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            else -> startService()
-        }
+        // Notifications are opt-in during onboarding. Binding does not require notification permission.
+        startService()
     }
 
     private fun startService() {

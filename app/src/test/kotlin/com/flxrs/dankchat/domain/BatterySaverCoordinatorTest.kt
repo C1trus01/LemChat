@@ -10,6 +10,7 @@ import com.flxrs.dankchat.data.repo.chat.ChatMessageRepository
 import com.flxrs.dankchat.data.toUserName
 import com.flxrs.dankchat.data.twitch.pubsub.PubSubManager
 import com.flxrs.dankchat.di.DispatchersProvider
+import com.flxrs.dankchat.preferences.battery.BatterySaverDelay
 import com.flxrs.dankchat.preferences.battery.BatterySettings
 import com.flxrs.dankchat.preferences.battery.BatterySettingsDataStore
 import com.flxrs.dankchat.preferences.chat.ChatSettings
@@ -70,20 +71,49 @@ internal class BatterySaverCoordinatorTest {
         every { batterySettingsDataStore.current() } returns BatterySettings()
         every { messageRateTracker.ratePerMinute(busyChannel) } returns 500
         every { messageRateTracker.ratePerMinute(quietChannel) } returns 5
-        coordinator =
-            BatterySaverCoordinator(
-                appLifecycleListener = appLifecycleListener,
-                batterySettingsDataStore = batterySettingsDataStore,
-                chatSettingsDataStore = chatSettingsDataStore,
-                messageRateTracker = messageRateTracker,
-                chatConnector = chatConnector,
-                chatEventProcessor = chatEventProcessor,
-                chatMessageRepository = chatMessageRepository,
-                chatChannelProvider = chatChannelProvider,
-                pubSubManager = pubSubManager,
-                eventSubManager = eventSubManager,
-                dispatchersProvider = dispatchersProvider,
-            )
+        coordinator = createCoordinator(messageRateTracker)
+    }
+
+    private fun createCoordinator(tracker: ChannelMessageRateTracker) =
+        BatterySaverCoordinator(
+            appLifecycleListener = appLifecycleListener,
+            batterySettingsDataStore = batterySettingsDataStore,
+            chatSettingsDataStore = chatSettingsDataStore,
+            messageRateTracker = tracker,
+            chatConnector = chatConnector,
+            chatEventProcessor = chatEventProcessor,
+            chatMessageRepository = chatMessageRepository,
+            chatChannelProvider = chatChannelProvider,
+            pubSubManager = pubSubManager,
+            eventSubManager = eventSubManager,
+            dispatchersProvider = dispatchersProvider,
+        )
+
+    @Test
+    fun `five minute threshold pauses only the channel with 500 messages and rejoins once without history`() = runTest(testDispatcher) {
+        every { batterySettingsDataStore.current() } returns BatterySettings(backgroundDelay = BatterySaverDelay.FiveMinutes)
+        every { chatSettingsDataStore.settings } returns flowOf(ChatSettings(loadMessageHistoryOnReconnect = false))
+        val tracker = ChannelMessageRateTracker()
+        coordinator = createCoordinator(tracker)
+        coordinator.initialize()
+        appState.value = AppLifecycle.Background
+        advanceTimeBy(5.minutes)
+        // The coordinator clock is virtual. Populate the real tracker's window just before evaluation.
+        repeat(499) {
+            tracker.onMessage(busyChannel)
+            tracker.onMessage(quietChannel)
+        }
+        tracker.onMessage(busyChannel)
+        verify(exactly = 0) { chatConnector.partIrcChannel(any()) }
+        runCurrent()
+        verify(exactly = 1) { chatConnector.partIrcChannel(busyChannel) }
+        advanceTimeBy(2.minutes)
+        endBackgroundSession()
+        verify(exactly = 1) { chatConnector.partIrcChannel(busyChannel) }
+        verify(exactly = 0) { chatConnector.partIrcChannel(quietChannel) }
+        verify(exactly = 1) { chatConnector.joinIrcChannel(busyChannel) }
+        verify(exactly = 0) { chatConnector.joinIrcChannel(quietChannel) }
+        verify(exactly = 0) { chatEventProcessor.rejoinChannelWithHistory(any()) }
     }
 
     @Test
