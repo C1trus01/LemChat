@@ -92,7 +92,7 @@ class EmoteMenuViewModel(
         }
 
     val uiState: StateFlow<EmoteMenuUiState> =
-        combine(emoteTabItems, selectedTabIndex, chatSettingsDataStore.animateGifs) { tabItems, tabIndex, animateGifs ->
+        combine(emoteTabItems, selectedTabIndex, chatSettingsDataStore.animateEmotes) { tabItems, tabIndex, animateGifs ->
             EmoteMenuUiState(tabItems = tabItems, selectedTabIndex = tabIndex, animateEmotes = animateGifs)
         }.stateIn(
             viewModelScope,
@@ -100,7 +100,7 @@ class EmoteMenuViewModel(
             EmoteMenuUiState(
                 tabItems = EmoteMenuTab.entries.filterNot { it == EmoteMenuTab.PERSONAL }.map { EmoteMenuTabItem(it, emptyList()) }.toImmutableList(),
                 selectedTabIndex = 0,
-                animateEmotes = chatSettingsDataStore.current().animateGifs,
+                animateEmotes = chatSettingsDataStore.current().playback.emotes,
             ),
         )
 }

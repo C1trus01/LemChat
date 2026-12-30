@@ -46,7 +46,8 @@ class MentionViewModel(
         ) { appearance, chat ->
             ChatDisplaySettings(
                 fontSize = appearance.fontSize.toFloat(),
-                animateGifs = chat.animateGifs,
+                animateGifs = chat.playback.gifs,
+                animateEmotes = chat.playback.emotes,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ChatDisplaySettings())
 

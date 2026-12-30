@@ -1,5 +1,7 @@
 package com.flxrs.dankchat.preferences.appearance
 
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import com.flxrs.dankchat.preferences.components.PreferenceItem
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
@@ -54,7 +56,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,13 +74,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flxrs.dankchat.R
 import com.flxrs.dankchat.preferences.overview.searchTarget
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.AutoDisableInput
-import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.CheckeredMessages
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.CompactChannelInfo
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.SetChannelBarLayout
-import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.FontSize
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.FullscreenButtonOpacity
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.KeepScreenOn
-import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.LineSeparator
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.RequireFullscreenExitConfirmation
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.ShowCharacterCounter
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsInteraction.ShowClearInputButton
@@ -92,7 +90,6 @@ import com.flxrs.dankchat.preferences.components.ExpandablePreferenceItem
 import com.flxrs.dankchat.preferences.components.NavigationBarSpacer
 import com.flxrs.dankchat.preferences.components.PreferenceCategory
 import com.flxrs.dankchat.preferences.components.PreferenceListDialog
-import com.flxrs.dankchat.preferences.components.SliderPreferenceItem
 import com.flxrs.dankchat.preferences.components.SwitchPreferenceItem
 import com.flxrs.dankchat.ui.theme.applyNightMode
 import com.flxrs.dankchat.utils.compose.InputBottomSheet
@@ -106,7 +103,7 @@ import kotlin.math.roundToInt
 private const val CUSTOM_SENTINEL = -1f
 
 @Composable
-fun AppearanceSettingsScreen(onBack: () -> Unit) {
+fun AppearanceSettingsScreen(onChatAppearance: () -> Unit, onBack: () -> Unit) {
     val viewModel = koinViewModel<AppearanceSettingsViewModel>()
     val uiState = viewModel.settings.collectAsStateWithLifecycle().value
 
@@ -114,6 +111,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
         settings = uiState.settings,
         onInteraction = { viewModel.onInteraction(it) },
         onSuspendingInteraction = { viewModel.onSuspendingInteraction(it) },
+        onChatAppearance = onChatAppearance,
         onBack = onBack,
     )
 }
@@ -123,6 +121,7 @@ private fun AppearanceSettingsContent(
     settings: AppearanceSettings,
     onInteraction: (AppearanceSettingsInteraction) -> Unit,
     onSuspendingInteraction: suspend (AppearanceSettingsInteraction) -> Unit,
+    onChatAppearance: () -> Unit,
     onBack: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -158,13 +157,19 @@ private fun AppearanceSettingsContent(
                 onInteraction = onSuspendingInteraction,
             )
             HorizontalDivider(thickness = Dp.Hairline)
-            DisplayCategory(
-                fontSize = settings.fontSize,
-                keepScreenOn = settings.keepScreenOn,
-                lineSeparator = settings.lineSeparator,
-                checkeredMessages = settings.checkeredMessages,
-                onInteraction = onInteraction,
-            )
+            PreferenceCategory(title = stringResource(R.string.preference_display_group_title)) {
+                PreferenceItem(
+                    title = stringResource(R.string.chat_appearance_title),
+                    summary = stringResource(R.string.chat_appearance_summary),
+                    trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
+                    onClick = onChatAppearance,
+                )
+                SwitchPreferenceItem(
+                    title = stringResource(R.string.preference_keep_screen_on_title),
+                    isChecked = settings.keepScreenOn,
+                    onClick = { onInteraction(KeepScreenOn(it)) },
+                )
+            }
             HorizontalDivider(thickness = Dp.Hairline)
             InputCategory(
                 autoDisableInput = settings.autoDisableInput,
@@ -330,48 +335,6 @@ private fun ComponentsCategory(
     }
 }
 
-@Composable
-private fun DisplayCategory(
-    fontSize: Int,
-    keepScreenOn: Boolean,
-    lineSeparator: Boolean,
-    checkeredMessages: Boolean,
-    onInteraction: (AppearanceSettingsInteraction) -> Unit,
-) {
-    PreferenceCategory(
-        title = stringResource(R.string.preference_display_group_title),
-    ) {
-        val context = LocalContext.current
-        var value by remember(fontSize) { mutableFloatStateOf(fontSize.toFloat()) }
-        val summary = remember(value) { getFontSizeSummary(value.roundToInt(), context) }
-        SliderPreferenceItem(
-            title = stringResource(R.string.preference_font_size_title),
-            value = value,
-            range = 10f..40f,
-            onDrag = { value = it },
-            onDragFinish = { onInteraction(FontSize(value.roundToInt())) },
-            summary = summary,
-        )
-
-        ChatAppearancePreview(value.roundToInt(), lineSeparator, checkeredMessages)
-        SwitchPreferenceItem(
-            title = stringResource(R.string.preference_keep_screen_on_title),
-            isChecked = keepScreenOn,
-            onClick = { onInteraction(KeepScreenOn(it)) },
-        )
-        SwitchPreferenceItem(
-            title = stringResource(R.string.preference_line_separator_title),
-            isChecked = lineSeparator,
-            onClick = { onInteraction(LineSeparator(it)) },
-        )
-        SwitchPreferenceItem(
-            title = stringResource(R.string.preference_checkered_lines_title),
-            summary = stringResource(R.string.preference_checkered_lines_summary),
-            isChecked = checkeredMessages,
-            onClick = { onInteraction(CheckeredMessages(it)) },
-        )
-    }
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -473,7 +436,7 @@ private fun rememberThemeState(
     }
 }
 
-private fun getFontSizeSummary(
+internal fun getFontSizeSummary(
     value: Int,
     context: Context,
 ): String = when {

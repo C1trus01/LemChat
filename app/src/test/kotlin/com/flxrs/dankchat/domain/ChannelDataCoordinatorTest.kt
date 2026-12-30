@@ -70,6 +70,25 @@ internal class ChannelDataCoordinatorTest {
 
     private lateinit var coordinator: ChannelDataCoordinator
 
+    @Test
+    fun refreshOnlySevenTVAndReparseMessages() = runTest(testDispatcher) {
+        val name = UserName("example")
+        val channel = mockk<com.flxrs.dankchat.data.repo.channel.Channel>()
+        every { channel.id } returns UserId("123")
+        every { preferenceStore.channels } returns listOf(name)
+        coEvery { channelRepository.getChannel(name) } returns channel
+        coEvery { dataRepository.loadGlobalSevenTVEmotes(true, any()) } returns Result.success(Unit)
+        coEvery { dataRepository.loadChannelSevenTVEmotes(name, UserId("123"), true, any()) } returns
+            Result.success(com.flxrs.dankchat.data.repo.data.EmoteLoadResult.Loaded)
+
+        assertEquals(true, coordinator.reloadSevenTV())
+        assertEquals(false, coordinator.sevenTVLoading.value)
+        coVerify(exactly = 1) { dataRepository.loadGlobalSevenTVEmotes(true, any()) }
+        coVerify(exactly = 1) { dataRepository.loadChannelSevenTVEmotes(name, UserId("123"), true, any()) }
+        coVerify(exactly = 1) { chatMessageRepository.reparseAllEmotesAndBadges() }
+        coVerify(exactly = 0) { channelDataLoader.loadChannelData(any(), any(), any()) }
+    }
+
     @BeforeEach
     fun setup() {
         every { dataRepository.dataUpdateEvents } returns dataUpdateEvents

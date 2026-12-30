@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.BatterySaver
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.DeveloperMode
 import androidx.compose.material.icons.filled.FiberNew
@@ -72,6 +73,8 @@ private const val TWITCH_TOS_URL = "https://www.twitch.tv/p/terms-of-service"
 
 sealed interface SettingsNavigation {
     data object Appearance : SettingsNavigation
+    data object ChatAppearance : SettingsNavigation
+    data object SevenTV : SettingsNavigation
 
     data object Notifications : SettingsNavigation
 
@@ -79,6 +82,7 @@ sealed interface SettingsNavigation {
 
     data object Streams : SettingsNavigation
 
+    data object Storage : SettingsNavigation
     data object Battery : SettingsNavigation
 
     data object Tools : SettingsNavigation
@@ -210,6 +214,9 @@ private fun OverviewSections(
         })
         PreferenceItem(stringResource(R.string.preference_battery_header), Icons.Default.BatterySaver, onClick = {
             onNavigate(SettingsNavigation.Battery)
+        })
+        PreferenceItem(stringResource(R.string.storage_title), Icons.Default.Storage, onClick = {
+            onNavigate(SettingsNavigation.Storage)
         })
         HorizontalDivider()
         PreferenceItem(stringResource(R.string.preference_tools_header), Icons.Default.Construction, onClick = {

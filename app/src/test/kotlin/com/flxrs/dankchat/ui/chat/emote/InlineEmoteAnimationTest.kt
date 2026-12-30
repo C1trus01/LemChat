@@ -16,11 +16,14 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.flxrs.dankchat.data.twitch.emote.ChatMessageEmote
 import com.flxrs.dankchat.data.twitch.emote.ChatMessageEmoteType
 import com.flxrs.dankchat.di.DispatchersProvider
+import com.flxrs.dankchat.preferences.appearance.ChatSizing
+import com.flxrs.dankchat.preferences.appearance.LocalChatSizing
 import com.flxrs.dankchat.preferences.chat.ChatSettings
 import com.flxrs.dankchat.preferences.chat.ChatSettingsDataStore
 import com.flxrs.dankchat.preferences.developer.DeveloperSettings
 import com.flxrs.dankchat.preferences.developer.DeveloperSettingsDataStore
 import com.flxrs.dankchat.ui.chat.EmoteUi
+import com.flxrs.dankchat.ui.chat.withModifiers
 import com.flxrs.dankchat.ui.chat.messages.common.rememberInlineImages
 import io.mockk.every
 import io.mockk.mockk
@@ -60,6 +63,29 @@ class InlineEmoteAnimationTest {
             every { current() } returns DeveloperSettings()
         }
     private val coordinator = EmoteAnimationCoordinator(chatSettingsDataStore, dispatchersProvider, developerSettingsDataStore)
+
+    @Test
+    fun separatePlaybackForBadgesPaintsAndEmotes() {
+        val emote = FakeAnimatedDrawable()
+        val badge = FakeAnimatedDrawable()
+        val paint = FakeAnimatedDrawable()
+        coordinator.putInCache("badge", badge, EmoteAnimationCoordinator.AnimationKind.Badge)
+        coordinator.putInCache("paint", paint, EmoteAnimationCoordinator.AnimationKind.Paint)
+        val listener = {}
+        val drawables = listOf(emote, badge, paint)
+        drawables.forEach { coordinator.registerInvalidationListener(it, listener) }
+        val options = ChatSettings().playback.copy(emotes = false, paints = false)
+        settingsFlow.value = ChatSettings(animationOptions = options)
+        composeRule.waitForIdle()
+        assertFalse(emote.isRunning)
+        assertTrue(badge.isRunning)
+        assertFalse(paint.isRunning)
+        settingsFlow.value = ChatSettings(animationOptions = options.copy(badges = false, paints = true))
+        composeRule.waitForIdle()
+        assertFalse(badge.isRunning)
+        assertTrue(paint.isRunning)
+        drawables.forEach { coordinator.unregisterInvalidationListener(it, listener) }
+    }
 
     @Test
     fun `offscreen occurrence of a cached emote does not start its animation`() {
@@ -166,6 +192,53 @@ class InlineEmoteAnimationTest {
         isPageVisible = false
         composeRule.waitForIdle()
         assertFalse(drawable.isRunning)
+    }
+
+    @Test
+    fun allSourcesKeepPlayingUnderCombinedEffectsAndStopOffscreen() {
+        val types = listOf(
+            ChatMessageEmoteType.TwitchEmote, ChatMessageEmoteType.GlobalBTTVEmote,
+            ChatMessageEmoteType.GlobalFFZEmote(null), ChatMessageEmoteType.GlobalSevenTVEmote(null, null),
+        )
+        val animations = types.indices.map { cacheSingle("source-$it") }
+        val images = types.mapIndexed { i, type ->
+            val base = emote("source-$i")
+            val source = base.emotes.single().copy(type = type, position = 6..13, isTwitch = i == 0)
+            val original = base.copy(position = source.position, isTwitch = source.isTwitch, emotes = listOf(source).toImmutableList())
+            listOf(original).withModifiers("s! p! forsenE ffzSpin", ChatSettings().modifiers, true).single()
+        }
+        assertTrue(images.all { it.effects.size == 3 && it.animateEffects })
+        var visible by mutableStateOf(true)
+        composeRule.setContent { images.forEach { Occurrence(it, visible) } }
+        composeRule.waitForIdle()
+        assertTrue(animations.all { it.isRunning })
+        visible = false
+        composeRule.waitForIdle()
+        assertTrue(animations.none { it.isRunning })
+    }
+
+    @Test
+    fun resizingBadgesKeepsTheEmoteAnimationAndSizeCacheIndependent() {
+        val emote = emote(SINGLE_URL)
+        val original = cacheSingle(SINGLE_URL)
+        val doubleHeight = with(composeRule.density) { (emoteBaseHeight(FONT_SIZE) * 2f).toPx().toInt() }
+        val enlarged = FakeAnimatedDrawable()
+        coordinator.putInCache(singleEmoteCacheKey(SINGLE_URL, doubleHeight), enlarged)
+        var sizing by mutableStateOf(ChatSizing())
+        composeRule.setContent {
+            CompositionLocalProvider(LocalChatSizing provides sizing) {
+                Occurrence(emote, isPageVisible = true)
+            }
+        }
+        composeRule.waitForIdle()
+        sizing = ChatSizing(badgePercent = 200)
+        composeRule.waitForIdle()
+        assertTrue(original.isRunning)
+        assertFalse(enlarged.isRunning)
+        sizing = ChatSizing(emotePercent = 200, badgePercent = 50)
+        composeRule.waitForIdle()
+        assertFalse(original.isRunning)
+        assertTrue(enlarged.isRunning)
     }
 
     @Composable

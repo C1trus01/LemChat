@@ -11,6 +11,8 @@ import com.flxrs.dankchat.data.repo.emote.EmoteUsageRepository
 import com.flxrs.dankchat.data.repo.emote.RecentEmotes
 import com.flxrs.dankchat.data.twitch.emote.GenericEmote
 import com.flxrs.dankchat.preferences.chat.SuggestionType
+import com.flxrs.dankchat.preferences.chat.ModifierSettings
+import com.flxrs.dankchat.data.twitch.emote.EmoteEffect
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
@@ -31,6 +33,7 @@ class SuggestionProvider(
         channel: UserName?,
         enabledTypes: List<SuggestionType>,
         prefixOnly: Boolean = false,
+        modifiers: ModifierSettings = ModifierSettings(),
     ): Flow<List<Suggestion>> {
         if (inputText.isBlank() || channel == null || enabledTypes.isEmpty()) {
             return flowOf(emptyList())
@@ -60,7 +63,7 @@ class SuggestionProvider(
 
         if (isEmoteTrigger && emotesEnabled) {
             val emojiResults = filterEmojis(emojiRepository.emojis.value, emoteQuery)
-            return getScoredEmoteSuggestions(channel, emoteQuery).map { emoteResults ->
+            return getScoredEmoteSuggestions(channel, emoteQuery, modifiers).map { emoteResults ->
                 mergeSorted(emoteResults, emojiResults)
             }
         }
@@ -90,7 +93,7 @@ class SuggestionProvider(
 
         // General (free type): score emotes + users together, plus custom commands
         val emoteFlow = when {
-            emotesEnabled -> getScoredEmoteSuggestions(channel, currentWord)
+            emotesEnabled -> getScoredEmoteSuggestions(channel, currentWord, modifiers)
             else -> flowOf(emptyList())
         }
         val userFlow = when {
@@ -109,9 +112,18 @@ class SuggestionProvider(
     private fun getScoredEmoteSuggestions(
         channel: UserName,
         constraint: String,
+        modifiers: ModifierSettings,
     ): Flow<List<ScoredSuggestion>> = emoteRepository.getEmotes(channel).map { emotes ->
-        val recentEmotes = emoteUsageRepository.recentEmotes.value
-        filterEmotesScored(emotes.suggestions, constraint, recentEmotes)
+        val matches = filterEmotesScored(emotes.suggestions, constraint, emoteUsageRepository.recentEmotes.value)
+        val suggestions = matches.filterNot { it.suggestion.toString() in EmoteEffect.byCode }
+        if (!modifiers.suggestions) return@map suggestions
+        val effects = EmoteEffect.entries.mapNotNull { effect ->
+            val enabled = if (effect.prefix) modifiers.bttv else modifiers.ffz
+            if (!enabled || !effect.code.startsWith(constraint, ignoreCase = true)) return@mapNotNull null
+            val icon = matches.firstOrNull { it.suggestion.toString() == effect.code }?.suggestion
+            ScoredSuggestion(icon ?: Suggestion.FilterSuggestion(effect.code, effect.label), -100)
+        }
+        effects + suggestions
     }
 
     private fun getScoredUserSuggestions(

@@ -1,11 +1,12 @@
 package com.flxrs.dankchat.ui.chat.messages.common
 
+import com.flxrs.dankchat.preferences.appearance.LocalChatStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -13,13 +14,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
+
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import com.flxrs.dankchat.preferences.appearance.LocalChatSizing
 import kotlinx.collections.immutable.ImmutableList
 
 @Composable
@@ -37,9 +39,11 @@ fun SimpleMessageContainer(
     timestampSpacerWidth: Dp = 6.dp,
 ) {
     val bgColor = rememberBackgroundColor(lightBackgroundColor, darkBackgroundColor)
-    val textColor = rememberAdaptiveTextColor(bgColor)
+    val chatStyle = LocalChatStyle.current
+    val automatic = rememberAdaptiveTextColor(bgColor)
+    val textColor = chatStyle.message(automatic)
     val linkColor = rememberAdaptiveLinkColor(bgColor)
-    val timestampColor = MaterialTheme.colorScheme.onSurface
+    val timestampColor = chatStyle.timestamp(automatic)
 
     val annotatedString =
         remember(message, links, boldText, timestamp, textColor, linkColor, timestampColor, fontSize, timestampSpacerWidth) {
@@ -85,11 +89,11 @@ fun SimpleMessageContainer(
                 .wrapContentHeight()
                 .alpha(textAlpha)
                 .background(bgColor)
-                .padding(horizontal = 6.dp, vertical = 3.dp),
+                .padding(horizontal = 6.dp, vertical = LocalChatSizing.current.verticalPadding),
     ) {
         LinkableText(
             text = annotatedString,
-            style = TextStyle(fontSize = fontSize),
+            style = chatStyle.textStyle(fontSize),
             modifier = Modifier.fillMaxWidth(),
         )
     }

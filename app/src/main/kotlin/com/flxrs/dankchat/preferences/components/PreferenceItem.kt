@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Palette
@@ -110,6 +111,7 @@ fun SliderPreferenceItem(
     isEnabled: Boolean = true,
     displayValue: Boolean = true,
     summary: String? = null,
+    valueSuffix: String = "",
 ) {
     VerticalPreferenceItemWrapper(
         title = title,
@@ -141,8 +143,8 @@ fun SliderPreferenceItem(
                 )
                 if (displayValue) {
                     Text(
-                        text = "${value.roundToInt()}",
-                        modifier = Modifier.padding(start = 12.dp),
+                        text = "${value.roundToInt()}$valueSuffix",
+                        modifier = Modifier.padding(start = 12.dp).widthIn(min = if (valueSuffix.isEmpty()) 0.dp else 52.dp),
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }

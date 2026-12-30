@@ -3,6 +3,10 @@ package com.flxrs.dankchat.preferences.appearance
 import androidx.compose.runtime.Immutable
 
 sealed interface AppearanceSettingsInteraction {
+    data class Preset(val preset: ChatPreset) : AppearanceSettingsInteraction
+    data object ResetChat : AppearanceSettingsInteraction
+    data class Style(val update: (ChatStyle) -> ChatStyle) : AppearanceSettingsInteraction
+
     data class Theme(
         val theme: ThemePreference,
     ) : AppearanceSettingsInteraction
@@ -10,6 +14,10 @@ sealed interface AppearanceSettingsInteraction {
     data class TrueDarkTheme(
         val trueDarkTheme: Boolean,
     ) : AppearanceSettingsInteraction
+
+    data class EmoteSize(val percent: Int) : AppearanceSettingsInteraction
+    data class BadgeSize(val percent: Int) : AppearanceSettingsInteraction
+    data class MessageGap(val dp: Int) : AppearanceSettingsInteraction
 
     data class FontSize(
         val fontSize: Int,

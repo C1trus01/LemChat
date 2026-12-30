@@ -25,6 +25,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flxrs.dankchat.preferences.appearance.AccentColor
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettings
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsDataStore
+import com.flxrs.dankchat.preferences.appearance.ChatSizing
+import com.flxrs.dankchat.preferences.appearance.ChatStyle
+import com.flxrs.dankchat.preferences.appearance.LocalChatStyle
+import com.flxrs.dankchat.preferences.appearance.LocalChatSizing
 import com.flxrs.dankchat.preferences.appearance.PaletteStylePreference
 import com.flxrs.dankchat.preferences.appearance.ThemePreference
 import com.flxrs.dankchat.preferences.appearance.ThemeSettings
@@ -140,7 +144,17 @@ fun DankChatTheme(content: @Composable () -> Unit) {
         colorScheme = colors,
         shapes = AppShapes,
     ) {
-        CompositionLocalProvider(LocalAdaptiveColors provides adaptiveColors) {
+        val sizing by appearanceSettings?.chatSizing?.collectAsStateWithLifecycle(
+            initialValue = remember { appearanceSettings.current().chatSizing },
+        ) ?: remember { mutableStateOf(ChatSizing()) }
+        val chatStyle by appearanceSettings?.chatStyle?.collectAsStateWithLifecycle(
+            initialValue = remember { appearanceSettings.current().chatStyle },
+        ) ?: remember { mutableStateOf(ChatStyle()) }
+        CompositionLocalProvider(
+            LocalAdaptiveColors provides adaptiveColors,
+            LocalChatSizing provides sizing,
+            LocalChatStyle provides chatStyle,
+        ) {
             content()
         }
     }

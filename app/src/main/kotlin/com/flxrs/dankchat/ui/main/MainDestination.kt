@@ -12,6 +12,9 @@ object Settings
 object AppearanceSettings
 
 @Serializable
+object ChatAppearanceSettings
+
+@Serializable
 object NotificationsSettings
 
 @Serializable
@@ -22,6 +25,9 @@ object IgnoresSettings
 
 @Serializable
 object ChatSettings
+
+@Serializable
+object SevenTVSettings
 
 @Serializable
 object CustomCommandsSettings
@@ -37,6 +43,9 @@ object StreamsSettings
 
 @Serializable
 object BatterySettings
+
+@Serializable
+object StorageSettings
 
 @Serializable
 object ToolsSettings

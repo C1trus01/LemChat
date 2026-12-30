@@ -7,8 +7,9 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.annotation.ExperimentalCoilApi
-import coil3.disk.DiskCache
-import coil3.disk.directory
+import com.flxrs.dankchat.data.api.cache.ImageCache
+import com.flxrs.dankchat.preferences.storage.StorageRepository
+import com.flxrs.dankchat.preferences.storage.storageLimitBytes
 import coil3.gif.AnimatedImageDecoder
 import coil3.network.DeDupeConcurrentRequestStrategy
 import coil3.network.cachecontrol.CacheControlCacheStrategy
@@ -45,7 +46,6 @@ import org.koin.plugin.module.dsl.startKoin
 // Emote CDNs serve multi-megabyte animations next to tiny emotes, a low limit queues the small ones behind them
 private const val IMAGE_MAX_REQUESTS_PER_HOST = 16
 private const val IMAGE_CLIENT_PARALLELISM = 64
-private const val IMAGE_DISK_CACHE_MIN_SIZE_BYTES = 64L * 1024 * 1024
 
 @KoinApplication(modules = [DankChatModule::class])
 object DankChatKoinApp
@@ -56,6 +56,7 @@ class DankChatApplication :
     private val dispatchersProvider: DispatchersProvider by inject()
     private val scope by lazy { CoroutineScope(SupervisorJob() + dispatchersProvider.main) }
 
+    private val storageRepository: StorageRepository by inject()
     private val highlightsRepository: HighlightsRepository by inject()
     private val ignoresRepository: IgnoresRepository by inject()
     private val appearanceSettingsDataStore: AppearanceSettingsDataStore by inject()
@@ -84,6 +85,7 @@ class DankChatApplication :
         ignoresRepository.runMigrationsIfNeeded()
         scope.launch(dispatchersProvider.io) {
             tryClearEmptyFiles(this@DankChatApplication)
+            storageRepository.autoClean()
         }
     }
 
@@ -111,11 +113,7 @@ class DankChatApplication :
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         val diskCache =
             lazy {
-                DiskCache
-                    .Builder()
-                    .directory(context.cacheDir.resolve("image_cache"))
-                    .minimumMaxSizeBytes(IMAGE_DISK_CACHE_MIN_SIZE_BYTES)
-                    .build()
+                ImageCache(context.cacheDir.resolve("image_cache"), context.storageLimitBytes())
             }
         return ImageLoader
             .Builder(this)

@@ -91,8 +91,8 @@ class SevenTVCosmeticsRepository(
                 }
         }
         scope.launch {
-            chatSettingsDataStore.settings
-                .map { it.sevenTVPersonalEmotes }
+            chatSettingsDataStore.currentSettings
+                .map { it.sevenTVPersonalEmotes to it.emotePriority }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { chatMessageRepository.reparseAllEmotesAndBadges() }

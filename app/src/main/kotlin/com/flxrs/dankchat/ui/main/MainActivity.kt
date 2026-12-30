@@ -46,9 +46,12 @@ import com.flxrs.dankchat.preferences.DankChatPreferenceStore
 import com.flxrs.dankchat.preferences.about.AboutScreen
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsDataStore
 import com.flxrs.dankchat.preferences.appearance.AppearanceSettingsScreen
+import com.flxrs.dankchat.preferences.appearance.ChatAppearanceScreen
 import com.flxrs.dankchat.preferences.appearance.ThemePreference
 import com.flxrs.dankchat.preferences.battery.BatterySettingsScreen
+import com.flxrs.dankchat.preferences.storage.StorageScreen
 import com.flxrs.dankchat.preferences.chat.ChatSettingsScreen
+import com.flxrs.dankchat.preferences.chat.SevenTVScreen
 import com.flxrs.dankchat.preferences.chat.commands.CustomCommandsScreen
 import com.flxrs.dankchat.preferences.chat.userdisplay.UserDisplayScreen
 import com.flxrs.dankchat.preferences.dankchataccount.DankChatAccountScreen
@@ -285,9 +288,12 @@ class MainActivity : ComponentActivity() {
                                 onNavigate = { destination ->
                                     when (destination) {
                                         SettingsNavigation.Appearance -> navController.navigateIfResumed(AppearanceSettings)
+                                        SettingsNavigation.ChatAppearance -> navController.navigateIfResumed(ChatAppearanceSettings)
                                         SettingsNavigation.Notifications -> navController.navigateIfResumed(NotificationsSettings)
+                                        SettingsNavigation.SevenTV -> navController.navigateIfResumed(SevenTVSettings)
                                         SettingsNavigation.Chat -> navController.navigateIfResumed(ChatSettings)
                                         SettingsNavigation.Streams -> navController.navigateIfResumed(StreamsSettings)
+                                        SettingsNavigation.Storage -> navController.navigateIfResumed(StorageSettings)
                                         SettingsNavigation.Battery -> navController.navigateIfResumed(BatterySettings)
                                         SettingsNavigation.Tools -> navController.navigateIfResumed(ToolsSettings)
                                         SettingsNavigation.Developer -> navController.navigateIfResumed(DeveloperSettings)
@@ -306,8 +312,17 @@ class MainActivity : ComponentActivity() {
                             popExitTransition = MainNavTransitions.Slide.popExit,
                         ) {
                             AppearanceSettingsScreen(
+                                onChatAppearance = { navController.navigateIfResumed(ChatAppearanceSettings) },
                                 onBack = { navController.popBackStackIfResumed() },
                             )
+                        }
+                        composable<ChatAppearanceSettings>(
+                            enterTransition = MainNavTransitions.Slide.enter,
+                            exitTransition = MainNavTransitions.Slide.exit,
+                            popEnterTransition = MainNavTransitions.Slide.popEnter,
+                            popExitTransition = MainNavTransitions.Slide.popExit,
+                        ) {
+                            ChatAppearanceScreen(onBack = { navController.popBackStackIfResumed() })
                         }
                         composable<NotificationsSettings>(
                             enterTransition = MainNavTransitions.Slide.enter,
@@ -350,8 +365,19 @@ class MainActivity : ComponentActivity() {
                             ChatSettingsScreen(
                                 onNavToCommands = { navController.navigateIfResumed(CustomCommandsSettings) },
                                 onNavToUserDisplays = { navController.navigateIfResumed(UserDisplaySettings) },
-                                onNavToBattery = { navController.navigateIfResumed(BatterySettings) },
+                                onNavToSevenTV = { navController.navigateIfResumed(SevenTVSettings) },
                                 onNavBack = { navController.popBackStackIfResumed() },
+                            )
+                        }
+                        composable<SevenTVSettings>(
+                            enterTransition = MainNavTransitions.Slide.enter,
+                            exitTransition = MainNavTransitions.Slide.exit,
+                            popEnterTransition = MainNavTransitions.Slide.popEnter,
+                            popExitTransition = MainNavTransitions.Slide.popExit,
+                        ) {
+                            SevenTVScreen(
+                                onBattery = { navController.navigateIfResumed(BatterySettings) },
+                                onBack = { navController.popBackStackIfResumed() },
                             )
                         }
                         composable<CustomCommandsSettings>(
@@ -401,6 +427,16 @@ class MainActivity : ComponentActivity() {
                             popExitTransition = MainNavTransitions.Slide.popExit,
                         ) {
                             BatterySettingsScreen(
+                                onBack = { navController.popBackStackIfResumed() },
+                            )
+                        }
+                        composable<StorageSettings>(
+                            enterTransition = MainNavTransitions.Slide.enter,
+                            exitTransition = MainNavTransitions.Slide.exit,
+                            popEnterTransition = MainNavTransitions.Slide.popEnter,
+                            popExitTransition = MainNavTransitions.Slide.popExit,
+                        ) {
+                            StorageScreen(
                                 onBack = { navController.popBackStackIfResumed() },
                             )
                         }

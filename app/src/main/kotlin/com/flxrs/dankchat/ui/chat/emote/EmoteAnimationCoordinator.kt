@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import org.koin.core.annotation.Single
+import com.flxrs.dankchat.preferences.chat.AnimationOptions
+import java.util.WeakHashMap
 
 private const val EMOTE_CACHE_SIZE_KIB = 64 * 1024
 private const val EMOTE_CACHE_MAX_ENTRIES = 512
@@ -142,12 +144,23 @@ class EmoteAnimationCoordinator(
             }
         }
 
+    // A visible drawable can outlive its LRU entry, but should not be retained by its playback category.
+    private val categories = WeakHashMap<Drawable, AnimationKind>()
+
+    internal enum class AnimationKind { Emote, Badge, Paint }
+
+    private fun AnimationOptions.enabled(drawable: Drawable) = when (categories[drawable]) {
+        AnimationKind.Badge -> badges
+        AnimationKind.Paint -> paints
+        else -> emotes
+    }
+
     // Only drawables with a visible occurrence run, so a settings change only touches the registered ones
     init {
         chatSettingsDataStore.currentSettings
-            .map { it.animateGifs }
+            .map { it.playback }
             .distinctUntilChanged()
-            .onEach { animateGifs -> invalidationListeners.keys.forEach { it.setAnimationsRunning(animateGifs) } }
+            .onEach { options -> invalidationListeners.keys.forEach { it.setAnimationsRunning(options.enabled(it)) } }
             .launchIn(scope)
     }
 
@@ -185,7 +198,7 @@ class EmoteAnimationCoordinator(
             // Starting on the first visible occurrence phase-aligns emotes that enter the
             // viewport together, additional occurrences must not reset the running animation.
             // A drawable whose stop was just cancelled is still running, starting it again keeps its frame.
-            drawable.setAnimationsRunning(chatSettingsDataStore.currentSettings.value.animateGifs)
+            drawable.setAnimationsRunning(chatSettingsDataStore.currentSettings.value.playback.enabled(drawable))
         }
     }
 
@@ -230,10 +243,12 @@ class EmoteAnimationCoordinator(
 
     fun getCached(url: String): Drawable? = emoteCache.get(url)
 
-    fun putInCache(
+    internal fun putInCache(
         url: String,
         drawable: Drawable,
+        kind: AnimationKind = AnimationKind.Emote,
     ) {
+        if (kind != AnimationKind.Emote) categories[drawable] = kind
         emoteCache.put(url, drawable)
     }
 

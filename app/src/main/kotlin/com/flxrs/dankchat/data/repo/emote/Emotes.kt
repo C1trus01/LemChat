@@ -1,5 +1,7 @@
 package com.flxrs.dankchat.data.repo.emote
 
+import com.flxrs.dankchat.preferences.chat.EmotePriority
+import com.flxrs.dankchat.preferences.chat.VisibleThirdPartyEmotes
 import com.flxrs.dankchat.data.twitch.emote.CheermoteSet
 import com.flxrs.dankchat.data.twitch.emote.GenericEmote
 
@@ -21,11 +23,13 @@ data class ChannelEmoteState(
 fun mergeEmotes(
     global: GlobalEmoteState,
     channel: ChannelEmoteState,
+    priority: EmotePriority = EmotePriority.FfzBttvSeven,
 ): Emotes {
     // Deduplicate twitch emotes by ID — channel (follower) emotes take precedence
     val channelEmoteIds = channel.twitchEmotes.mapTo(mutableSetOf()) { it.id }
     val deduplicatedGlobalTwitchEmotes = global.twitchEmotes.filterNot { it.id in channelEmoteIds }
     return Emotes(
+        priority = priority,
         twitchEmotes = deduplicatedGlobalTwitchEmotes + channel.twitchEmotes,
         ffzChannelEmotes = channel.ffzEmotes,
         ffzGlobalEmotes = global.ffzEmotes,
@@ -44,19 +48,25 @@ data class Emotes(
     val bttvGlobalEmotes: List<GenericEmote> = emptyList(),
     val sevenTvChannelEmotes: List<GenericEmote> = emptyList(),
     val sevenTvGlobalEmotes: List<GenericEmote> = emptyList(),
+    val priority: EmotePriority = EmotePriority.FfzBttvSeven,
 ) {
     val sorted: List<GenericEmote> =
         buildList {
             addAll(twitchEmotes)
 
-            addAll(ffzChannelEmotes)
-            addAll(bttvChannelEmotes)
-            addAll(sevenTvChannelEmotes)
-
-            addAll(ffzGlobalEmotes)
-            addAll(bttvGlobalEmotes)
-            addAll(sevenTvGlobalEmotes)
+            for (provider in priority.providers) addAll(provider.entriesOf(ffzChannelEmotes, bttvChannelEmotes, sevenTvChannelEmotes))
+            for (provider in priority.providers) addAll(provider.entriesOf(ffzGlobalEmotes, bttvGlobalEmotes, sevenTvGlobalEmotes))
         }.sortedBy(GenericEmote::code)
 
     val suggestions: List<GenericEmote> = sorted.distinctBy(GenericEmote::code)
+}
+
+internal fun VisibleThirdPartyEmotes.entriesOf(
+    ffz: List<GenericEmote>,
+    bttv: List<GenericEmote>,
+    seven: List<GenericEmote>,
+) = when (this) {
+    VisibleThirdPartyEmotes.FFZ -> ffz
+    VisibleThirdPartyEmotes.BTTV -> bttv
+    VisibleThirdPartyEmotes.SevenTV -> seven
 }

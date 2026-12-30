@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.flxrs.dankchat.data.twitch.emote.EmoteEffect
 import com.flxrs.dankchat.ui.chat.emote.EmoteImage
 import com.flxrs.dankchat.ui.chat.suggestion.Suggestion
 import kotlinx.collections.immutable.ImmutableList
@@ -197,7 +198,16 @@ private fun SuggestionItem(
 
         when (suggestion) {
             is Suggestion.EmoteSuggestion -> {
-                Text(text = suggestion.emote.code, style = MaterialTheme.typography.bodyLarge)
+                Column {
+                    Text(text = suggestion.emote.code, style = MaterialTheme.typography.bodyLarge)
+                    EmoteEffect.byCode[suggestion.emote.code]?.let { effect ->
+                        Text(
+                            text = stringResource(effect.label),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
 
             is Suggestion.UserSuggestion -> {

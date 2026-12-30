@@ -118,6 +118,8 @@ class AppearanceSettingsDataStore(
         settings
             .map { it.showChips }
             .distinctUntilChanged()
+    val chatSizing = currentSettings.map { it.chatSizing }.distinctUntilChanged()
+    val chatStyle = currentSettings.map { it.chatStyle }.distinctUntilChanged()
     val themeSettings =
         settings
             .map { it.themeSettings }

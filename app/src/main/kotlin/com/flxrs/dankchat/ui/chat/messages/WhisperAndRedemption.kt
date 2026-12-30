@@ -1,5 +1,6 @@
 package com.flxrs.dankchat.ui.chat.messages
 
+import com.flxrs.dankchat.preferences.appearance.LocalChatStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.flxrs.dankchat.R
 import com.flxrs.dankchat.data.UserName
+import com.flxrs.dankchat.preferences.appearance.LocalChatSizing
 import com.flxrs.dankchat.ui.chat.BadgeUi
 import com.flxrs.dankchat.ui.chat.ChatMessageUiState
 import com.flxrs.dankchat.ui.chat.emote.EmoteSheetData
@@ -94,7 +96,7 @@ fun WhisperMessageComposable(
                         Modifier
                     },
                 ).indication(interactionSource, ripple())
-                .padding(horizontal = 6.dp, vertical = 3.dp),
+                .padding(horizontal = 6.dp, vertical = LocalChatSizing.current.verticalPadding),
     ) {
         Box(modifier = Modifier.weight(1f)) {
             WhisperMessageText(
@@ -134,19 +136,22 @@ private fun WhisperMessageText(
     onTap: (() -> Unit)?,
 ) {
     val uriHandler = LocalUriHandler.current
-    val defaultTextColor = rememberAdaptiveTextColor(backgroundColor)
+    val chatStyle = LocalChatStyle.current
+    val automatic = rememberAdaptiveTextColor(backgroundColor)
+    val defaultTextColor = chatStyle.message(automatic)
+    val timeColor = chatStyle.timestamp(automatic)
     val senderColor = rememberNormalizedColor(message.rawSenderColor, backgroundColor)
     val recipientColor = rememberNormalizedColor(message.rawRecipientColor, backgroundColor)
     val linkColor = rememberAdaptiveLinkColor(backgroundColor)
 
     // Build annotated string with text content
     val (annotatedString, messageStart) =
-        remember(message, defaultTextColor, senderColor, recipientColor, linkColor) {
+        remember(message, fontSize, timeColor, chatStyle.nameWeight, defaultTextColor, senderColor, recipientColor, linkColor) {
             var messageStart = 0
             val text = buildAnnotatedString {
                 // Timestamp
                 if (message.timestamp.isNotEmpty()) {
-                    withStyle(timestampSpanStyle(fontSize, defaultTextColor)) {
+                    withStyle(timestampSpanStyle(fontSize, timeColor)) {
                         append(message.timestamp)
                     }
                     appendInlineSpacer(6.dp)
@@ -161,7 +166,7 @@ private fun WhisperMessageText(
                 // Sender username with click annotation
                 withStyle(
                     SpanStyle(
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = chatStyle.nameWeight,
                         color = senderColor,
                     ),
                 ) {
@@ -179,7 +184,7 @@ private fun WhisperMessageText(
                 // Recipient
                 withStyle(
                     SpanStyle(
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = chatStyle.nameWeight,
                         color = recipientColor,
                     ),
                 ) {
@@ -210,7 +215,7 @@ private fun WhisperMessageText(
 
                         // Add space after emote if next character exists and is not whitespace
                         val nextPos = emote.position.last + 1
-                        if (nextPos < message.message.length && !message.message[nextPos].isWhitespace()) {
+                        if (!emote.joinNext && nextPos < message.message.length && !message.message[nextPos].isWhitespace()) {
                             append(" ")
                         }
 
@@ -283,7 +288,10 @@ fun PointRedemptionMessageComposable(
     highlightShape: Shape = RectangleShape,
 ) {
     val backgroundColor = rememberBackgroundColor(message.lightBackgroundColor, message.darkBackgroundColor)
-    val textColor = rememberAdaptiveTextColor(backgroundColor)
+    val chatStyle = LocalChatStyle.current
+    val automatic = rememberAdaptiveTextColor(backgroundColor)
+    val textColor = chatStyle.message(automatic)
+    val timeColor = chatStyle.timestamp(automatic)
 
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
@@ -295,19 +303,19 @@ fun PointRedemptionMessageComposable(
                 .wrapContentHeight()
                 .alpha(message.textAlpha)
                 .background(backgroundColor, highlightShape)
-                .padding(horizontal = 6.dp, vertical = 3.dp),
+                .padding(horizontal = 6.dp, vertical = LocalChatSizing.current.verticalPadding),
     ) {
         val nameColor = message.nameText?.let { rememberNormalizedColor(message.rawNameColor, backgroundColor) }
         val redeemed = stringResource(if (message.requiresUserInput) R.string.chat_redeemed else R.string.chat_user_redeemed)
         val rewardImageSize = (fontSize * 1.5f)
-        val costTextStyle = TextStyle(fontSize = fontSize.sp, color = textColor)
+        val costTextStyle = chatStyle.textStyle(fontSize.sp).copy(color = textColor)
 
         val annotatedString =
-            remember(message, textColor, nameColor, fontSize, redeemed) {
+            remember(message, timeColor, chatStyle.nameWeight, textColor, nameColor, fontSize, redeemed) {
                 buildAnnotatedString {
                     // Timestamp
                     if (message.timestamp.isNotEmpty()) {
-                        withStyle(timestampSpanStyle(fontSize, textColor)) {
+                        withStyle(timestampSpanStyle(fontSize, timeColor)) {
                             append(message.timestamp)
                         }
                         appendInlineSpacer(6.dp)
@@ -320,7 +328,7 @@ fun PointRedemptionMessageComposable(
                         }
 
                         message.nameText != null -> {
-                            withStyle(SpanStyle(color = nameColor ?: textColor)) {
+                            withStyle(SpanStyle(color = nameColor ?: textColor, fontWeight = chatStyle.nameWeight)) {
                                 append(message.nameText)
                             }
                             append(" ")

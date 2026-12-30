@@ -1,11 +1,12 @@
 package com.flxrs.dankchat.ui.chat.messages
 
+import com.flxrs.dankchat.preferences.appearance.LocalChatStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.flxrs.dankchat.preferences.appearance.LocalChatSizing
 import com.flxrs.dankchat.ui.chat.BadgeUi
 import com.flxrs.dankchat.ui.chat.ChatMessageUiState
 import com.flxrs.dankchat.ui.chat.messages.common.MessageTextWithInlineContent
@@ -94,13 +96,15 @@ fun UserNoticeMessageComposable(
 ) {
     val uriHandler = LocalUriHandler.current
     val bgColor = rememberBackgroundColor(message.lightBackgroundColor, message.darkBackgroundColor)
-    val textColor = rememberAdaptiveTextColor(bgColor)
+    val chatStyle = LocalChatStyle.current
+    val automatic = rememberAdaptiveTextColor(bgColor)
+    val textColor = chatStyle.message(automatic)
     val linkColor = rememberAdaptiveLinkColor(bgColor)
-    val timestampColor = rememberAdaptiveTextColor(bgColor)
+    val timestampColor = chatStyle.timestamp(automatic)
     val nameColor = rememberNormalizedColor(message.rawNameColor, bgColor)
 
     val annotatedString =
-        remember(message, textColor, nameColor, linkColor, timestampColor, fontSize) {
+        remember(message, chatStyle.nameWeight, textColor, nameColor, linkColor, timestampColor, fontSize) {
             buildAnnotatedString {
                 // Timestamp
                 if (message.timestamp.isNotEmpty()) {
@@ -129,7 +133,7 @@ fun UserNoticeMessageComposable(
                         }
 
                         // Colored username, clickable when we know the underlying login
-                        withStyle(SpanStyle(color = nameColor)) {
+                        withStyle(SpanStyle(color = nameColor, fontWeight = chatStyle.nameWeight)) {
                             val userName = message.userName
                             when {
                                 userName != null -> {
@@ -171,7 +175,7 @@ fun UserNoticeMessageComposable(
                 .wrapContentHeight()
                 .alpha(message.textAlpha)
                 .background(bgColor, highlightShape)
-                .padding(horizontal = 6.dp, vertical = 3.dp),
+                .padding(horizontal = 6.dp, vertical = LocalChatSizing.current.verticalPadding),
     ) {
         MessageTextWithInlineContent(
             annotatedString = annotatedString,
@@ -248,8 +252,10 @@ fun ModerationMessageComposable(
 ) {
     val uriHandler = LocalUriHandler.current
     val bgColor = rememberBackgroundColor(message.lightBackgroundColor, message.darkBackgroundColor)
-    val textColor = rememberAdaptiveTextColor(bgColor)
-    val timestampColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+    val chatStyle = LocalChatStyle.current
+    val automatic = rememberAdaptiveTextColor(bgColor)
+    val textColor = chatStyle.message(automatic)
+    val timestampColor = chatStyle.timestamp(automatic.copy(alpha = 0.7f))
     val creatorColor = rememberNormalizedColor(message.creatorColor, bgColor)
     val targetColor = rememberNormalizedColor(message.targetColor, bgColor)
     val textSize = fontSize.sp
@@ -346,7 +352,7 @@ fun ModerationMessageComposable(
                 .wrapContentHeight()
                 .alpha(message.textAlpha)
                 .background(bgColor)
-                .padding(horizontal = 6.dp, vertical = 3.dp),
+                .padding(horizontal = 6.dp, vertical = LocalChatSizing.current.verticalPadding),
     ) {
         MessageTextWithInlineContent(
             annotatedString = annotatedString,

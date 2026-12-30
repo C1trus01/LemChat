@@ -131,7 +131,7 @@ internal suspend fun EmoteAnimationCoordinator.loadPaintImage(
     url: String,
 ): Drawable? = loadShared(url) {
     try {
-        context.decodePaintImage(url)?.let { clockedPaintImage(it) }?.also { putInCache(url, it) }
+        context.decodePaintImage(url)?.let { clockedPaintImage(it) }?.also { putInCache(url, it, EmoteAnimationCoordinator.AnimationKind.Paint) }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {

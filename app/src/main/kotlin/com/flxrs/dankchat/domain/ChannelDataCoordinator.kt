@@ -175,6 +175,29 @@ class ChannelDataCoordinator(
         }
     }
 
+    private val refreshingSevenTV = MutableStateFlow(false)
+    val sevenTVLoading = refreshingSevenTV.asStateFlow()
+
+    // Refresh only 7TV. Never restart Twitch, reload history, or send a presence.
+    suspend fun reloadSevenTV(): Boolean = scope.async {
+        if (!refreshingSevenTV.compareAndSet(false, true)) return@async false
+        try {
+            var success = dataRepository.loadGlobalSevenTVEmotes(forceNetwork = true).isSuccess
+            for (channel in preferenceStore.channels.distinct()) {
+                val id = channelRepository.getChannel(channel)?.id
+                if (id == null || dataRepository.loadChannelSevenTVEmotes(channel, id, forceNetwork = true) {}.isFailure) {
+                    success = false
+                }
+            }
+            // Only the 7TV event connection carries cosmetics. It respects the live updates switch.
+            dataRepository.reconnect()
+            chatMessageRepository.reparseAllEmotesAndBadges()
+            success
+        } finally {
+            refreshingSevenTV.value = false
+        }
+    }.await()
+
     fun reloadAllChannels() {
         loadChannelsData(preferenceStore.channels)
     }

@@ -20,9 +20,7 @@ sealed interface ChatSettingsInteraction {
         val value: List<CustomCommand>,
     ) : ChatSettingsInteraction
 
-    data class AnimateGifs(
-        val value: Boolean,
-    ) : ChatSettingsInteraction
+    data class UpdateModifiers(val change: (ModifierSettings) -> ModifierSettings) : ChatSettingsInteraction
 
     data class ShowTwitchGifs(
         val value: Boolean,
@@ -80,26 +78,6 @@ sealed interface ChatSettingsInteraction {
         val value: List<VisibleThirdPartyEmotes>,
     ) : ChatSettingsInteraction
 
-    data class AllowUnlisted(
-        val value: Boolean,
-    ) : ChatSettingsInteraction
-
-    data class LiveEmoteUpdates(
-        val value: Boolean,
-    ) : ChatSettingsInteraction
-
-    data class SevenTVPersonalEmotes(
-        val value: Boolean,
-    ) : ChatSettingsInteraction
-
-    data class SevenTVPaints(
-        val value: Boolean,
-    ) : ChatSettingsInteraction
-
-    data class SevenTVSendPresence(
-        val value: Boolean,
-    ) : ChatSettingsInteraction
-
     data class MessageHistory(
         val value: Boolean,
     ) : ChatSettingsInteraction
@@ -127,7 +105,8 @@ data class ChatSettingsState(
     val suggestionMode: SuggestionMode,
     val customCommands: ImmutableList<CustomCommand>,
     val showTwitchGifs: Boolean,
-    val animateGifs: Boolean,
+    val animateEmotes: Boolean,
+    val modifiers: ModifierSettings,
     val scrollbackLength: Int,
     val messageTapAction: MessageTapAction,
     val showUsernames: Boolean,
@@ -141,11 +120,6 @@ data class ChatSettingsState(
     val timestampFormat: String,
     val visibleBadges: ImmutableList<VisibleBadges>,
     val visibleEmotes: ImmutableList<VisibleThirdPartyEmotes>,
-    val allowUnlistedSevenTvEmotes: Boolean,
-    val sevenTVLiveEmoteUpdates: Boolean,
-    val sevenTVPersonalEmotes: Boolean,
-    val sevenTVPaints: Boolean,
-    val sevenTVSendPresence: Boolean,
     val loadMessageHistory: Boolean,
     val loadMessageHistoryAfterReconnect: Boolean,
     val messageHistoryDashboardUrl: String,

@@ -90,11 +90,15 @@ internal fun SettingsSearchField(query: String, onChange: (String) -> Unit) {
 }
 
 private val accents = Regex("\\p{M}+")
+private val bttvCode = Regex("""\b([a-z])!""")
 private val separators = Regex("[^\\p{L}\\p{N}]+")
 
 internal fun searchKey(text: String): String =
     Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD)
-        .replace(accents, "").replace(separators, " ").trim()
+        .replace(accents, "")
+        // Keep a modifier such as s! distinct from the single letter s.
+        .replace(bttvCode, "bttvmodifier$1 ")
+        .replace(separators, " ").trim()
 
 internal fun matchesSetting(query: String, key: String): Boolean {
     val normalized = searchKey(query)
@@ -123,7 +127,7 @@ internal fun SettingsResults(query: String, onNavigate: (SettingsNavigation) -> 
                 val label = context.getString(id)
                 val destination = when (id) {
                     section.header -> null
-                    R.string.appearance_preview -> context.getString(R.string.preference_font_size_title)
+                    R.string.appearance_preview -> null
                     R.string.appearance_custom_color -> context.getString(R.string.preference_accent_color_title)
                     else -> label
                 }
@@ -131,8 +135,23 @@ internal fun SettingsResults(query: String, onNavigate: (SettingsNavigation) -> 
                     R.string.settings, R.string.backup_channels_title ->
                         listOf(R.string.preference_export_header, R.string.backup_import, R.string.backup_export)
                             .joinToString(" ") { key(it) } + " backup"
+                    R.string.storage_title, R.string.storage_clear_all -> "кэш кеш очистка cache storage"
                     R.string.appearance_custom_color -> "hex rgb"
-                    R.string.preference_7tv_paints_title -> "7tv paints"
+                    R.string.appearance_emote_size -> "смайлы смайлики эмоуты emotes"
+                    R.string.appearance_badge_size -> "бейджи бейджей значки значков badges"
+                    R.string.appearance_message_gap -> "отступы интервал gap padding"
+                    R.string.chat_preset -> "default compact comfortable custom стиль стили"
+                    R.string.chat_background_color, R.string.chat_message_color, R.string.chat_timestamp_color -> "hex палитра palette"
+                    R.string.chat_highlight_radius -> "углы радиус corners radius"
+                    R.string.storage_limit -> "кэш 100 250 500 1024 1 гб gb"
+                    R.string.storage_auto_cleanup -> "кэш кеш автоочистка cache"
+                    R.string.animate_emotes -> "эмоуты анимация смайлы 7tv animation"
+                    R.string.animate_badges -> "значки бейджи 7tv animation"
+                    R.string.animate_twitch_gifs -> "гиф гифки animation"
+                    R.string.modifiers_examples -> key(R.string.modifiers_title) + " bttv ffz betterttv frankerfacez " +
+                        com.flxrs.dankchat.data.twitch.emote.EmoteEffect.entries.joinToString(" ") { searchKey(it.code) + " " + key(it.label) }
+                    R.string.emote_priority -> "bttv ffz 7tv порядок priority"
+                    R.string.animate_paints, R.string.paint_shadows, R.string.preference_7tv_paints_title -> "7tv paints"
                     R.string.preference_tts_title -> "tts"
                     else -> ""
                 }
@@ -141,7 +160,7 @@ internal fun SettingsResults(query: String, onNavigate: (SettingsNavigation) -> 
                         context.getString(R.string.backup_import) + " / " + context.getString(R.string.backup_export) + " · " + label
                     else -> label
                 }
-                ResultRow(section, display, destination, key(id) + " " + aliases)
+                ResultRow(section, display, destination, key(id) + " " + searchKey(aliases))
             }
         }
     }
@@ -186,16 +205,37 @@ private val sections = listOf(
         R.string.preference_compact_channel_info_title,
         R.string.preference_fullscreen_button_opacity_title,
         R.string.preference_require_fullscreen_exit_confirmation_title,
-        R.string.preference_font_size_title,
         R.string.preference_keep_screen_on_title,
-        R.string.preference_line_separator_title,
-        R.string.preference_checkered_lines_title,
         R.string.preference_theme_title,
         R.string.preference_true_dark_theme_title,
         R.string.preference_palette_style_title,
         R.string.preference_accent_color_title,
         R.string.appearance_custom_color,
+    )),
+    SearchSection(SettingsNavigation.ChatAppearance, R.string.chat_appearance_title, listOf(
+        R.string.preference_font_size_title,
+        R.string.appearance_emote_size,
+        R.string.appearance_badge_size,
+        R.string.appearance_message_gap,
+        R.string.chat_preset,
+        R.string.chat_reset,
+        R.string.chat_highlight_radius,
+        R.string.chat_line_spacing,
+        R.string.chat_bold_names,
+        R.string.chat_background_color,
+        R.string.chat_message_color,
+        R.string.chat_timestamp_color,
+        R.string.preference_line_separator_title,
+        R.string.preference_checkered_lines_title,
         R.string.appearance_preview,
+    )),
+    SearchSection(SettingsNavigation.Storage, R.string.storage_title, listOf(
+        R.string.storage_images,
+        R.string.storage_metadata,
+        R.string.storage_updates,
+        R.string.storage_clear_all,
+        R.string.storage_limit,
+        R.string.storage_auto_cleanup,
     )),
     SearchSection(SettingsNavigation.Battery, R.string.preference_battery_header, listOf(
         R.string.preference_battery_part_busy_title,
@@ -203,6 +243,21 @@ private val sections = listOf(
         R.string.preference_battery_pause_events_title,
         R.string.preference_battery_pause_7tv_title,
         R.string.preference_battery_delay_title,
+    )),
+    SearchSection(SettingsNavigation.SevenTV, R.string.seven_settings, listOf(
+        R.string.emote_priority,
+        R.string.animate_emotes,
+        R.string.animate_badges,
+        R.string.animate_twitch_gifs,
+        R.string.preference_unlisted_emotes_title,
+        R.string.preference_7tv_live_updates_title,
+        R.string.preference_7tv_personal_emotes_title,
+        R.string.preference_7tv_paints_title,
+        R.string.animate_paints,
+        R.string.paint_shadows,
+        R.string.preference_7tv_send_presence_title,
+        R.string.seven_reload,
+        R.string.preference_battery_pause_7tv_title,
     )),
     SearchSection(SettingsNavigation.Chat, R.string.preference_chat_header, listOf(
         R.string.preference_suggestions_title,
@@ -221,15 +276,13 @@ private val sections = listOf(
         R.string.preference_color_username_mentions_title,
         R.string.custom_user_display_title,
         R.string.preference_show_twitch_gifs_title,
-        R.string.preference_animations_title,
+        R.string.modifiers_bttv,
+        R.string.modifiers_ffz,
+        R.string.modifiers_animations,
+        R.string.modifiers_suggestions,
+        R.string.modifiers_examples,
         R.string.preference_visible_badges_title,
         R.string.preference_visible_emotes_title,
-        R.string.preference_unlisted_emotes_title,
-        R.string.preference_7tv_live_updates_title,
-        R.string.preference_7tv_personal_emotes_title,
-        R.string.preference_7tv_paints_title,
-        R.string.preference_7tv_send_presence_title,
-        R.string.preference_battery_pause_7tv_title,
         R.string.preference_load_message_history_title,
         R.string.preference_load_messages_on_reconnect_title,
         R.string.preference_message_history_dashboard_title,

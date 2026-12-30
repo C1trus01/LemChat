@@ -32,8 +32,8 @@ android {
         applicationId = "io.github.c1trus01.lemchat"
         minSdk = 30
         targetSdk = 36
-        versionCode = 10006
-        versionName = "1.0.6"
+        versionCode = 10100
+        versionName = "1.1.0"
     }
 
     androidResources { localeFilters += listOf("en", "ru") }

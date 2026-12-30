@@ -36,11 +36,13 @@ internal class EmoteDiskCacheTest {
     private val cacheDir get() = File(filesDir, "emote_cache")
 
     @Test
-    fun `entries that were not used for a while are deleted on creation`() {
+    fun `startup maintenance removes only entries unused for 30 days`() {
         val unused = cacheFile("bttv_channel_1").also { it.setLastModified(System.currentTimeMillis() - 31.days.inWholeMilliseconds) }
         val used = cacheFile("bttv_channel_2").also { it.setLastModified(System.currentTimeMillis() - 29.days.inWholeMilliseconds) }
 
         createCache()
+        assertTrue(unused.exists())
+        StorageFiles.emotes(filesDir).clear(System.currentTimeMillis() - 30.days.inWholeMilliseconds)
 
         assertFalse(unused.exists())
         assertTrue(used.exists())

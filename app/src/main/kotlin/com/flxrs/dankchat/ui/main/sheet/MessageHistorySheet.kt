@@ -417,7 +417,7 @@ fun MessageHistorySheet(
                 .coerceAtLeast(0.dp)
         SuggestionDropdown(
             suggestions = filterSuggestions.toImmutableList(),
-            animateEmotes = displaySettings.animateGifs,
+            animateEmotes = displaySettings.animateEmotes,
             onSuggestionClick = { suggestion -> viewModel.applySuggestion(suggestion) },
             availableMaxHeightDp = suggestionMaxHeight,
             modifier =

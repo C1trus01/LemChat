@@ -1,5 +1,9 @@
 package com.flxrs.dankchat.ui.chat
 
+import com.flxrs.dankchat.data.twitch.emote.EmoteEffect
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
+
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import com.flxrs.dankchat.data.DisplayName
@@ -274,6 +278,9 @@ data class EmoteUi(
     val emotes: ImmutableList<ChatMessageEmote>, // For click handling
     val cheerAmount: Int? = null,
     val cheerColor: Color? = null,
+    val effects: ImmutableSet<EmoteEffect> = persistentSetOf(),
+    val animateEffects: Boolean = false,
+    val joinNext: Boolean = false,
 )
 
 @Immutable

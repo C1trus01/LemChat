@@ -93,7 +93,7 @@ internal suspend fun EmoteAnimationCoordinator.loadBadge(
             } catch (_: Exception) {
                 null
             }
-        drawable?.withBackgroundOf(badge)?.fitInto(sizePx)?.also { putInCache(key, it) }
+        drawable?.withBackgroundOf(badge)?.fitInto(sizePx)?.also { putInCache(key, it, EmoteAnimationCoordinator.AnimationKind.Badge) }
     }
 }
 

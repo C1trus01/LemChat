@@ -4,6 +4,9 @@ import com.flxrs.dankchat.data.DisplayName
 import com.flxrs.dankchat.data.api.bttv.dto.BTTVGlobalEmoteDto
 import com.flxrs.dankchat.data.api.cache.CachedUserEmotes
 import com.flxrs.dankchat.data.api.cache.UserEmoteCache
+import com.flxrs.dankchat.data.api.ffz.dto.FFZEmoteDto
+import com.flxrs.dankchat.data.api.ffz.dto.FFZEmoteSetDto
+import com.flxrs.dankchat.data.api.ffz.dto.FFZGlobalDto
 import com.flxrs.dankchat.data.api.helix.HelixApiClient
 import com.flxrs.dankchat.data.api.helix.dto.UserEmoteDto
 import com.flxrs.dankchat.data.api.seventv.dto.SevenTVEmoteSetDto
@@ -51,6 +54,13 @@ import kotlin.test.assertNull
 
 @ExtendWith(MockKExtension::class)
 internal class EmoteRepositoryTest {
+    private val currentSettings = kotlinx.coroutines.flow.MutableStateFlow(ChatSettings())
+
+    @org.junit.jupiter.api.BeforeEach
+    fun configureChatSettings() {
+        every { chatSettings.currentSettings } returns currentSettings
+    }
+
     @MockK
     lateinit var helixApiClient: HelixApiClient
 
@@ -70,6 +80,23 @@ internal class EmoteRepositoryTest {
     lateinit var emoteRepository: EmoteRepository
 
     // --- parseTwitchEmotes tests ---
+
+    @Test
+    fun priorityUpdatesExistingLookupsAndSuggestions() = runBlocking {
+        every { dispatchersProvider.default } returns Dispatchers.Unconfined
+        val channel = "example".toUserName()
+        val icon = FFZEmoteDto(mapOf("1" to "https://example.org/shared"), null, "shared", 11, null)
+        emoteRepository.setFFZGlobalEmotes(FFZGlobalDto(listOf("1"), mapOf("1" to FFZEmoteSetDto(listOf(icon)))))
+        emoteRepository.setBTTVGlobalEmotes(listOf(BTTVGlobalEmoteDto(id = "22", code = "shared")))
+        val flow = emoteRepository.getEmotes(channel)
+        val original = emoteRepository.parse3rdPartyEmotes("shared", channel).single().url
+        assertEquals(original, flow.first().suggestions.single().url)
+        currentSettings.value = ChatSettings(emotePriority = com.flxrs.dankchat.preferences.chat.EmotePriority.BttvSevenFfz)
+        val changed = emoteRepository.parse3rdPartyEmotes("shared", channel).single().url
+        kotlin.test.assertNotEquals(original, changed)
+        assertEquals(changed, flow.first().suggestions.single().url)
+        assertEquals(changed, emoteRepository.findEmotesInMessage("shared", channel).single().url)
+    }
 
     @Test
     fun `emote positions are correct for regular message without emoji`() {
@@ -319,6 +346,21 @@ internal class EmoteRepositoryTest {
             ),
             actual = result.map { it.lowResUrl },
         )
+    }
+
+    @Test
+    fun `load known modifier icons from extra global sets without unrelated emotes or duplicates`() = runBlocking {
+        every { dispatchersProvider.default } returns Dispatchers.Unconfined
+        val channel = "example".toUserName()
+        fun icon(code: String) = FFZEmoteDto(mapOf("1" to "https://example.org/$code"), null, code, code.length, null)
+        val sets = mapOf(
+            "1" to FFZEmoteSetDto(listOf(icon("Normal"), icon("ffzW"))),
+            "2" to FFZEmoteSetDto(listOf(icon("ffzJam"), icon("Other"), icon("ffzW"))),
+        )
+        emoteRepository.setFFZGlobalEmotes(FFZGlobalDto(listOf("1"), sets))
+        val expected = listOf("Normal", "ffzW", "ffzJam")
+        assertEquals(expected, emoteRepository.getEmotes(channel).first().ffzGlobalEmotes.map { it.code })
+        assertEquals(expected, emoteRepository.parse3rdPartyEmotes("Normal ffzW ffzJam Other", channel).map { it.code })
     }
 
     @Test

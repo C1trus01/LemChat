@@ -6,6 +6,16 @@ import kotlin.test.assertTrue
 
 internal class SettingsSearchTest {
     @Test
+    fun `modifier codes do not match ordinary letters`() {
+        val effects = searchKey("Эффекты BTTV w! s! p! ffzJam")
+        assertTrue(matchesSetting("W! s! p!", effects))
+        assertTrue(matchesSetting("ffzJam s!", effects))
+        assertFalse(matchesSetting("s!", searchKey("Settings")))
+        assertFalse(matchesSetting("s!", searchKey("Effects p!")))
+        assertTrue(matchesSetting("settings!", searchKey("Settings")))
+    }
+
+    @Test
     fun `matches words in any order and ignores case and diacritics`() {
         assertTrue(matchesSetting("СЧЕТЧИК всегда", searchKey("Всегда показывать счётчик")))
         assertTrue(matchesSetting("apercu", searchKey("Aperçu du chat")))

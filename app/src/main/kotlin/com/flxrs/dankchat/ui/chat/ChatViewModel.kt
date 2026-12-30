@@ -57,7 +57,8 @@ class ChatViewModel(
         ) { appearance, chat ->
             ChatDisplaySettings(
                 fontSize = appearance.fontSize.toFloat(),
-                animateGifs = chat.animateGifs,
+                animateGifs = chat.playback.gifs,
+                animateEmotes = chat.playback.emotes,
                 fullscreenButtonOpacity = appearance.fullscreenButtonOpacity,
                 requireFullscreenExitConfirmation = appearance.requireFullscreenExitConfirmation,
                 fabAnchor = appearance.fabAnchor,
@@ -197,6 +198,7 @@ class ChatViewModel(
 data class ChatDisplaySettings(
     val fontSize: Float = 14f,
     val animateGifs: Boolean = true,
+    val animateEmotes: Boolean = true,
     val fullscreenButtonOpacity: Float = 0.75f,
     val requireFullscreenExitConfirmation: Boolean = false,
     val fabAnchor: FabAnchor = FabAnchor.TopEnd,

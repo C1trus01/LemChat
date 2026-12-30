@@ -23,7 +23,10 @@ internal class PersonalEmotesTest {
             explicitNulls = false
             ignoreUnknownKeys = true
         }
-    private val chatSettings = mockk<ChatSettingsDataStore> { every { current() } returns ChatSettings() }
+    private val chatSettings = mockk<ChatSettingsDataStore> {
+        every { current() } returns ChatSettings()
+        every { currentSettings } returns kotlinx.coroutines.flow.MutableStateFlow(ChatSettings())
+    }
     private val repository = EmoteRepository(mockk(), chatSettings, mockk(), mockk(), mockk())
     private val subscriber = "1".toUserId()
 

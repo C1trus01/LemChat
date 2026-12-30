@@ -31,7 +31,13 @@ internal class ChatRepositoryTest {
             every { default } returns Dispatchers.Unconfined
             every { io } returns Dispatchers.Unconfined
         }
-    private val emoteRepository = EmoteRepository(helixApiClient, mockk(), mockk(), mockk(relaxed = true) { coEvery { read(any()) } returns null }, dispatchersProvider)
+    private val emoteRepository = EmoteRepository(
+        helixApiClient,
+        mockk { every { currentSettings } returns MutableStateFlow(com.flxrs.dankchat.preferences.chat.ChatSettings()) },
+        mockk(),
+        mockk(relaxed = true) { coEvery { read(any()) } returns null },
+        dispatchersProvider,
+    )
     private val sentWhisper = slot<ChatItem>()
     private val repository =
         ChatRepository(

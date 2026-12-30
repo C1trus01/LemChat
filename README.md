@@ -24,7 +24,10 @@
 - **Chat beside the stream** in landscape, so it doesn't cover the player
 - **Compact message input** and a solid top bar, with less common actions in one menu
 - **Search settings** by name and jump to the matching option
-- **Custom accent color** from a color wheel or HEX code, with a live chat preview for font size and message backgrounds
+- **21 BetterTTV and FrankerFaceZ emote modifiers** with suggestions and live examples. Try `s! p! Kappa` or `Kappa ffzW`
+- **Chat appearance** with a pinned preview, presets, independent emote and badge sizes, spacing and custom colors
+- **7TV and animations** with emote provider priority and separate controls for emotes, badges, GIFs and paints
+- **Storage and cache** with category sizes, image cache limits and optional cleanup
 - **Interface language** follows the system by default. Choose Russian or English manually. Other system languages use English
 - **Built-in updates**: the app offers new versions, and you can install them now or later from Settings
 
@@ -64,7 +67,10 @@ LemChat — приложение для чата Twitch на Android с пеин
 - **Чат рядом со стримом** в горизонтальном режиме, он не закрывает плеер
 - **Компактное поле ввода** и сплошная верхняя панель, а редкие действия собраны в одном меню
 - **Поиск по настройкам** с переходом к нужному пункту
-- **Свой цвет** через палитру или HEX и живой пример чата для настройки шрифта и фона сообщений
+- **21 модификатор смайлов BetterTTV и FrankerFaceZ** с подсказками и живыми примерами. Попробуй `s! p! Kappa` или `Kappa ffzW`
+- **Оформление чата** с закреплённым предпросмотром, готовыми стилями, отдельными размерами смайлов и бейджей, интервалами и своими цветами
+- **7TV и анимации** с выбором приоритета источников смайлов и отдельными переключателями для смайлов, бейджей, GIF и пейнтов
+- **Хранилище и кеш** с объёмом по категориям, лимитом кеша изображений и автоочисткой
 - **Язык интерфейса** по умолчанию как в системе. Можно выбрать русский или английский вручную. Для других языков используется английский
 - **Встроенные обновления**: приложение предлагает новую версию, поставить её можно сразу или позже из настроек
 

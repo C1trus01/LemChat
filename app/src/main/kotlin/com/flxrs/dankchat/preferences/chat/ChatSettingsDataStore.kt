@@ -259,9 +259,9 @@ class ChatSettingsDataStore(
         settings
             .map { it.messageTapAction }
             .distinctUntilChanged()
-    val animateGifs =
+    val animateEmotes =
         settings
-            .map { it.animateGifs }
+            .map { it.playback.emotes }
             .distinctUntilChanged()
 
     val debouncedScrollBack =

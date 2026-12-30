@@ -57,7 +57,7 @@ import kotlin.math.roundToInt
 fun ChatSettingsScreen(
     onNavToCommands: () -> Unit,
     onNavToUserDisplays: () -> Unit,
-    onNavToBattery: () -> Unit,
+    onNavToSevenTV: () -> Unit,
     onNavBack: () -> Unit,
 ) {
     val viewModel = koinViewModel<ChatSettingsViewModel>()
@@ -90,7 +90,7 @@ fun ChatSettingsScreen(
         onInteraction = { viewModel.onInteraction(it) },
         onNavToCommands = onNavToCommands,
         onNavToUserDisplays = onNavToUserDisplays,
-        onNavToBattery = onNavToBattery,
+        onNavToSevenTV = onNavToSevenTV,
         onNavBack = onNavBack,
     )
 }
@@ -102,7 +102,7 @@ private fun ChatSettingsScreen(
     onInteraction: (ChatSettingsInteraction) -> Unit,
     onNavToCommands: () -> Unit,
     onNavToUserDisplays: () -> Unit,
-    onNavToBattery: () -> Unit,
+    onNavToSevenTV: () -> Unit,
     onNavBack: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -159,21 +159,18 @@ private fun ChatSettingsScreen(
             HorizontalDivider(thickness = Dp.Hairline)
             EmotesAndBadgesCategory(
                 showTwitchGifs = settings.showTwitchGifs,
-                animateGifs = settings.animateGifs,
                 visibleBadges = settings.visibleBadges,
                 visibleEmotes = settings.visibleEmotes,
                 onInteraction = onInteraction,
             )
             HorizontalDivider(thickness = Dp.Hairline)
-            SevenTVCategory(
-                enabled = VisibleThirdPartyEmotes.SevenTV in settings.visibleEmotes,
-                allowUnlistedSevenTvEmotes = settings.allowUnlistedSevenTvEmotes,
-                sevenTVLiveEmoteUpdates = settings.sevenTVLiveEmoteUpdates,
-                sevenTVPersonalEmotes = settings.sevenTVPersonalEmotes,
-                sevenTVPaints = settings.sevenTVPaints,
-                sevenTVSendPresence = settings.sevenTVSendPresence,
-                onInteraction = onInteraction,
-                onNavToBattery = onNavToBattery,
+            ModifierPreferences(settings.modifiers, settings.animateEmotes, onInteraction)
+            HorizontalDivider(thickness = Dp.Hairline)
+            PreferenceItem(
+                title = stringResource(R.string.seven_settings),
+                summary = stringResource(R.string.seven_summary),
+                trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
+                onClick = onNavToSevenTV,
             )
             HorizontalDivider(thickness = Dp.Hairline)
             MessageHistoryCategory(
@@ -368,7 +365,6 @@ private fun UsersCategory(
 @Composable
 private fun EmotesAndBadgesCategory(
     showTwitchGifs: Boolean,
-    animateGifs: Boolean,
     visibleBadges: ImmutableList<VisibleBadges>,
     visibleEmotes: ImmutableList<VisibleThirdPartyEmotes>,
     onInteraction: (ChatSettingsInteraction) -> Unit,
@@ -378,11 +374,6 @@ private fun EmotesAndBadgesCategory(
             title = stringResource(R.string.preference_show_twitch_gifs_title),
             isChecked = showTwitchGifs,
             onClick = { onInteraction(ChatSettingsInteraction.ShowTwitchGifs(it)) },
-        )
-        SwitchPreferenceItem(
-            title = stringResource(R.string.preference_animations_title),
-            isChecked = animateGifs,
-            onClick = { onInteraction(ChatSettingsInteraction.AnimateGifs(it)) },
         )
         val badgeEntries =
             stringArrayResource(R.array.badges_entries)
@@ -402,60 +393,6 @@ private fun EmotesAndBadgesCategory(
             values = VisibleThirdPartyEmotes.entries.toImmutableList(),
             entries = stringArrayResource(R.array.emotes_entries).toImmutableList(),
             onChange = { onInteraction(ChatSettingsInteraction.Emotes(it)) },
-        )
-    }
-}
-
-@Composable
-private fun SevenTVCategory(
-    enabled: Boolean,
-    allowUnlistedSevenTvEmotes: Boolean,
-    sevenTVLiveEmoteUpdates: Boolean,
-    sevenTVPersonalEmotes: Boolean,
-    sevenTVPaints: Boolean,
-    sevenTVSendPresence: Boolean,
-    onInteraction: (ChatSettingsInteraction) -> Unit,
-    onNavToBattery: () -> Unit,
-) {
-    PreferenceCategory(title = stringResource(R.string.preference_7tv_category_title)) {
-        SwitchPreferenceItem(
-            isEnabled = enabled,
-            title = stringResource(R.string.preference_unlisted_emotes_title),
-            summary = stringResource(R.string.preference_unlisted_emotes_summary),
-            isChecked = allowUnlistedSevenTvEmotes,
-            onClick = { onInteraction(ChatSettingsInteraction.AllowUnlisted(it)) },
-        )
-        SwitchPreferenceItem(
-            isEnabled = enabled,
-            title = stringResource(R.string.preference_7tv_live_updates_title),
-            isChecked = sevenTVLiveEmoteUpdates,
-            onClick = { onInteraction(ChatSettingsInteraction.LiveEmoteUpdates(it)) },
-        )
-        // Cosmetics are delivered through the live updates connection
-        SwitchPreferenceItem(
-            isEnabled = enabled && sevenTVLiveEmoteUpdates,
-            title = stringResource(R.string.preference_7tv_personal_emotes_title),
-            summary = stringResource(R.string.preference_7tv_personal_emotes_summary),
-            isChecked = sevenTVPersonalEmotes,
-            onClick = { onInteraction(ChatSettingsInteraction.SevenTVPersonalEmotes(it)) },
-        )
-        SwitchPreferenceItem(
-            isEnabled = enabled && sevenTVLiveEmoteUpdates,
-            title = stringResource(R.string.preference_7tv_paints_title),
-            summary = stringResource(R.string.preference_7tv_paints_summary),
-            isChecked = sevenTVPaints,
-            onClick = { onInteraction(ChatSettingsInteraction.SevenTVPaints(it)) },
-        )
-        SwitchPreferenceItem(
-            isEnabled = enabled,
-            title = stringResource(R.string.preference_7tv_send_presence_title),
-            summary = stringResource(R.string.preference_7tv_send_presence_summary),
-            isChecked = sevenTVSendPresence,
-            onClick = { onInteraction(ChatSettingsInteraction.SevenTVSendPresence(it)) },
-        )
-        PreferenceItem(
-            title = stringResource(R.string.preference_battery_pause_7tv_title),
-            onClick = onNavToBattery,
         )
     }
 }

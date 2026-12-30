@@ -87,6 +87,8 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.flxrs.dankchat.preferences.appearance.ChatStyle
+import com.flxrs.dankchat.preferences.appearance.LocalChatStyle
 import androidx.compose.ui.window.PopupPositionProvider
 import com.composeunstyled.UnstyledScrollArea
 import com.composeunstyled.UnstyledThumb
@@ -215,9 +217,10 @@ fun ChatScreen(
 
     // Auto-scroll when new messages arrive or when re-enabled, keyed on the newest message id
     // so emissions that only rewrite or prepend messages don't restart the effect
-    LaunchedEffect(scrollState.shouldAutoScroll, messages.lastOrNull()?.id) {
+    SideEffect(scrollState.shouldAutoScroll, messages.lastOrNull()?.id) {
         if (scrollState.shouldAutoScroll) {
-            listState.scrollToItem(0)
+            // Anchor the upcoming measure instead of forcing another layout for every incoming message.
+            listState.requestScrollToItem(0)
         }
     }
 
@@ -280,7 +283,7 @@ fun ChatScreen(
 
     Surface(
         modifier = modifier.fillMaxSize(),
-        color = containerColor,
+        color = LocalChatStyle.current.background(containerColor),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (hasMessages || hasLoadedMessages) {
@@ -830,12 +833,13 @@ private fun FabActionsMenu(
 private val MESSAGE_GAP = 4.dp
 private val JUMP_TARGET_TIMEOUT = 2.seconds
 private val JUMP_SETTLE_WINDOW = 1.seconds
-private val HIGHLIGHT_CORNER_RADIUS = 6.dp
 
+@Composable
 private fun ChatMessageUiState.toHighlightShape(): Shape {
     if (!isHighlighted) return RectangleShape
-    val top = if (roundedTopCorners) HIGHLIGHT_CORNER_RADIUS else 0.dp
-    val bottom = if (roundedBottomCorners) HIGHLIGHT_CORNER_RADIUS else 0.dp
+    val radius = LocalChatStyle.current.highlightRadiusDp.coerceIn(0, ChatStyle.MAX_RADIUS).dp
+    val top = if (roundedTopCorners) radius else 0.dp
+    val bottom = if (roundedBottomCorners) radius else 0.dp
     return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }
 

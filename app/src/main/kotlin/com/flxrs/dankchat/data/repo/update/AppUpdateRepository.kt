@@ -9,6 +9,9 @@ import android.content.pm.Signature
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import com.flxrs.dankchat.BuildConfig
+import com.flxrs.dankchat.data.api.cache.StorageFiles
+import com.flxrs.dankchat.data.api.cache.UPDATE_APK as APK_FILE
+import com.flxrs.dankchat.data.api.cache.UPDATE_DIRECTORY as UPDATES_DIR
 import com.flxrs.dankchat.data.api.github.GitHubApiClient
 import com.flxrs.dankchat.di.DispatchersProvider
 import com.flxrs.dankchat.di.UPDATE_OKHTTP_CLIENT
@@ -53,9 +56,12 @@ class AppUpdateRepository(
     private val _dismissedVersion = MutableStateFlow(preferences.getString(KEY_DISMISSED_VERSION, null))
     val dismissedVersion: StateFlow<String?> = _dismissedVersion.asStateFlow()
 
-    init {
-        // What an earlier run downloaded is either installed by now or out of date
-        scope.launch { updatesDir.deleteRecursively() }
+    @Synchronized
+    internal fun clearCachedUpdates(olderThan: Long): Boolean {
+        val state = _state.value
+        if (state is AppUpdateState.Downloading || state is AppUpdateState.ReadyToInstall) return false
+        StorageFiles.updates(application.cacheDir).clear(olderThan)
+        return true
     }
 
     fun checkIfDue() {
@@ -92,7 +98,9 @@ class AppUpdateRepository(
             }
     }
 
+    @Synchronized
     fun download() {
+        if (checkJob?.isActive == true) return
         val update =
             when (val state = _state.value) {
                 is AppUpdateState.Available -> state.update
@@ -203,8 +211,6 @@ class AppUpdateRepository(
         const val UPDATE_REPOSITORY = "C1trus01/LemChat"
         const val PREFS_NAME = "app_update"
         const val KEY_DISMISSED_VERSION = "dismissed_version"
-        const val UPDATES_DIR = "updates"
-        const val APK_FILE = "update.apk"
         val CHECK_INTERVAL = 6.hours
     }
 }

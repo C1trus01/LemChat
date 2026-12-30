@@ -49,8 +49,8 @@ class ChatSettingsViewModel(
                     chatSettingsDataStore.update { it.copy(showTwitchGifs = interaction.value) }
                 }
 
-                is ChatSettingsInteraction.AnimateGifs -> {
-                    chatSettingsDataStore.update { it.copy(animateGifs = interaction.value) }
+                is ChatSettingsInteraction.UpdateModifiers -> {
+                    chatSettingsDataStore.update { it.copy(modifiers = interaction.change(it.modifiers)) }
                 }
 
                 is ChatSettingsInteraction.ScrollbackLength -> {
@@ -108,29 +108,6 @@ class ChatSettingsViewModel(
                     }
                 }
 
-                is ChatSettingsInteraction.AllowUnlisted -> {
-                    chatSettingsDataStore.update { it.copy(allowUnlistedSevenTvEmotes = interaction.value) }
-                    if (initial.allowUnlistedSevenTvEmotes != interaction.value) {
-                        _events.emit(ChatSettingsEvent.RestartRequired)
-                    }
-                }
-
-                is ChatSettingsInteraction.LiveEmoteUpdates -> {
-                    chatSettingsDataStore.update { it.copy(sevenTVLiveEmoteUpdates = interaction.value) }
-                }
-
-                is ChatSettingsInteraction.SevenTVPersonalEmotes -> {
-                    chatSettingsDataStore.update { it.copy(sevenTVPersonalEmotes = interaction.value) }
-                }
-
-                is ChatSettingsInteraction.SevenTVPaints -> {
-                    chatSettingsDataStore.update { it.copy(sevenTVPaints = interaction.value) }
-                }
-
-                is ChatSettingsInteraction.SevenTVSendPresence -> {
-                    chatSettingsDataStore.update { it.copy(sevenTVSendPresence = interaction.value) }
-                }
-
                 is ChatSettingsInteraction.MessageHistory -> {
                     chatSettingsDataStore.update { it.copy(loadMessageHistory = interaction.value) }
                 }
@@ -160,7 +137,8 @@ private fun ChatSettings.toState() = ChatSettingsState(
     suggestionMode = suggestionMode,
     customCommands = customCommands.toImmutableList(),
     showTwitchGifs = showTwitchGifs,
-    animateGifs = animateGifs,
+    animateEmotes = playback.emotes,
+    modifiers = modifiers,
     scrollbackLength = scrollbackLength,
     messageTapAction = messageTapAction,
     showUsernames = showUsernames,
@@ -174,11 +152,6 @@ private fun ChatSettings.toState() = ChatSettingsState(
     timestampFormat = timestampFormat,
     visibleBadges = visibleBadges.toImmutableList(),
     visibleEmotes = visibleEmotes.toImmutableList(),
-    allowUnlistedSevenTvEmotes = allowUnlistedSevenTvEmotes,
-    sevenTVLiveEmoteUpdates = sevenTVLiveEmoteUpdates,
-    sevenTVPersonalEmotes = sevenTVPersonalEmotes,
-    sevenTVPaints = sevenTVPaints,
-    sevenTVSendPresence = sevenTVSendPresence,
     loadMessageHistory = loadMessageHistory,
     loadMessageHistoryAfterReconnect = loadMessageHistoryOnReconnect,
     messageHistoryDashboardUrl = RECENT_MESSAGES_DASHBOARD,

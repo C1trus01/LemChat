@@ -7,6 +7,14 @@ import java.time.format.DateTimeFormatter
 import kotlin.uuid.Uuid
 
 @Serializable
+data class ModifierSettings(
+    val bttv: Boolean = true,
+    val ffz: Boolean = true,
+    val animated: Boolean = true,
+    val suggestions: Boolean = true,
+)
+
+@Serializable
 data class ChatSettings(
     val suggestionTypes: List<SuggestionType> = SuggestionType.DEFAULT,
     val suggestionMode: SuggestionMode = SuggestionMode.Automatic,
@@ -15,7 +23,12 @@ data class ChatSettings(
     @Deprecated("Migrated to suggestionTypes") val supibotSuggestions: Boolean = false,
     val customCommands: List<CustomCommand> = emptyList(),
     val showTwitchGifs: Boolean = true,
+    // Pre-1.1.0 master switch, retained for old preference files and backups.
     val animateGifs: Boolean = true,
+    val animationOptions: AnimationOptions? = null,
+    val paintShadows: Boolean = true,
+    val emotePriority: EmotePriority = EmotePriority.FfzBttvSeven,
+    val modifiers: ModifierSettings = ModifierSettings(),
     val scrollbackLength: Int = 500,
     val messageTapAction: MessageTapAction = MessageTapAction.DoNothing,
     val showUsernames: Boolean = true,
@@ -43,6 +56,9 @@ data class ChatSettings(
     val sharedChatMigration: Boolean = false,
     val thirdPartyBadgesMigration: Boolean = false,
 ) {
+    @Transient
+    val playback = animationOptions ?: AnimationOptions(animateGifs, animateGifs, animateGifs, animateGifs)
+
     @Transient
     val visibleBadgeTypes = visibleBadges.map { BadgeType.entries[it.ordinal] }
 

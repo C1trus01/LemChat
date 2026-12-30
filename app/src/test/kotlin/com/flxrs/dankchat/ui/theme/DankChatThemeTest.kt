@@ -77,6 +77,8 @@ class DankChatThemeTest {
             mockk {
                 every { current() } returns settings
                 every { themeSettings } returns MutableStateFlow(settings.themeSettings)
+                every { chatSizing } returns MutableStateFlow(settings.chatSizing)
+                every { chatStyle } returns MutableStateFlow(settings.chatStyle)
             }
         startKoin { modules(module { single { dataStore } }) }
 

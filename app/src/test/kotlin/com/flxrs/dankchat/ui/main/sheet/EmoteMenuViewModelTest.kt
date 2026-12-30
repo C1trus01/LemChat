@@ -50,7 +50,7 @@ internal class EmoteMenuViewModelTest {
     private val emoteUsageRepository: EmoteUsageRepository = mockk()
     private val chatSettingsDataStore: ChatSettingsDataStore =
         mockk {
-            every { animateGifs } returns flowOf(true)
+            every { animateEmotes } returns flowOf(true)
             every { current() } returns ChatSettings()
         }
 

@@ -1,5 +1,6 @@
 package com.flxrs.dankchat.ui.chat.messages.common
 
+import com.flxrs.dankchat.preferences.appearance.LocalChatStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -19,7 +20,7 @@ import com.materialkolor.ktx.isLight
 @Composable
 @ReadOnlyComposable
 private fun resolveEffectiveBackground(backgroundColor: Color): Color {
-    val surfaceColor = MaterialTheme.colorScheme.surface
+    val surfaceColor = LocalChatStyle.current.background(MaterialTheme.colorScheme.surface)
     return when {
         backgroundColor == Color.Transparent -> surfaceColor
         backgroundColor.alpha < 1f -> backgroundColor.compositeOver(surfaceColor)

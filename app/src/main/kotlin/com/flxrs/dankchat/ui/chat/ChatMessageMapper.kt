@@ -681,7 +681,7 @@ class ChatMessageMapper(
                         // Mentions without colors stay plain text
                         paint =
                             when {
-                                chatSettings.colorUsernameMentions && chatSettings.shouldShowPaint(customColor) -> sevenTVCosmeticsRepository.paintForName(userName)
+                                chatSettings.colorUsernameMentions && chatSettings.shouldShowPaint(customColor) -> sevenTVCosmeticsRepository.paintForName(userName)?.let { if (chatSettings.paintShadows) it else it.copy(shadow = null) }
                                 else -> null
                             },
                     )
@@ -704,12 +704,12 @@ class ChatMessageMapper(
             badges = badgeUis,
             rawNameColor = rawNameColor,
             // A color picked for this user in the settings takes precedence
-            namePaint = userId?.takeIf { chatSettings.shouldShowPaint(userDisplay?.color) }?.let(sevenTVCosmeticsRepository::paintFor),
+            namePaint = userId?.takeIf { chatSettings.shouldShowPaint(userDisplay?.color) }?.let(sevenTVCosmeticsRepository::paintFor)?.let { if (chatSettings.paintShadows) it else it.copy(shadow = null) },
             nameText = nameText,
             message = message,
             links = findLinks(message).toImmutableList(),
             usernameMentions = usernameMentions,
-            emotes = emoteUis,
+            emotes = emoteUis.withModifiers(message, chatSettings.modifiers, chatSettings.playback.emotes),
             gifContentParts = gifContentParts,
             isAction = isAction,
             isAsciiArt = originalMessage.isAsciiArt(),
@@ -864,7 +864,7 @@ class ChatMessageMapper(
             recipientName = recipientAliasOrFormattedName,
             message = message,
             links = findLinks(message).toImmutableList(),
-            emotes = emoteUis,
+            emotes = emoteUis.withModifiers(message, chatSettings.modifiers, chatSettings.playback.emotes),
             isAsciiArt = originalMessage.isAsciiArt(),
             fullMessage = fullMessage,
             replyTargetName = replyTarget.userName,

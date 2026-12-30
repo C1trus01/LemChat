@@ -1,5 +1,6 @@
 package com.flxrs.dankchat.ui.chat.messages.common
 
+import com.flxrs.dankchat.preferences.appearance.LocalChatStyle
 import android.content.Context
 import android.content.Intent
 import android.view.WindowManager
@@ -20,10 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
+
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,12 +40,12 @@ import com.flxrs.dankchat.ui.chat.emote.EmoteAnimationCoordinator
 import com.flxrs.dankchat.ui.chat.emote.EmoteSheetData
 import com.flxrs.dankchat.ui.chat.emote.LocalEmoteAnimationCoordinator
 import com.flxrs.dankchat.ui.chat.emote.cacheKey
-import com.flxrs.dankchat.ui.chat.emote.emoteBaseHeight
+import com.flxrs.dankchat.ui.chat.emote.displayWidth
 import com.flxrs.dankchat.ui.chat.emote.toEmoteSheetData
 import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlin.math.ceil
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableMap
-import kotlin.math.ceil
 
 private val logger = KotlinLogging.logger("MessageTextRenderer")
 
@@ -67,21 +67,19 @@ internal fun MessageTextWithInlineContent(
     overflow: TextOverflow = TextOverflow.Clip,
 ) {
     val emoteCoordinator = LocalEmoteAnimationCoordinator.current
-    val density = LocalDensity.current
-
-    val badgeSize = emoteBaseHeight(fontSize)
-    val baseHeightPx = with(density) { badgeSize.toPx().toInt() }
     val inlineImages = rememberInlineImages(badges, emotes, fontSize)
+    val baseHeightPx = inlineImages.baseHeightPx
+    val badgeHeightPx = inlineImages.badgeHeightPx
     val onInlineEmoteClick = { emote: EmoteUi -> onEmoteClick(emote.emotes.map { it.toEmoteSheetData() }) }
     var dimensionRefresh by remember(badges, emotes, baseHeightPx) { mutableIntStateOf(0) }
     // Unloaded emotes get the loading placeholder size as an estimate, so every emote has a placeholder
     val (knownDimensions, hasEstimatedDimensions) =
-        remember(badges, emotes, baseHeightPx, emoteCoordinator, dimensionRefresh) {
+        remember(badges, emotes, baseHeightPx, badgeHeightPx, emoteCoordinator, dimensionRefresh) {
             var hasEstimates = false
             val dimensions = buildMap {
                 badges.forEach { badge ->
                     val id = badgeInlineId(badge)
-                    put(id, EmoteDimensions(id, baseHeightPx, baseHeightPx))
+                    put(id, EmoteDimensions(id, badgeHeightPx, badgeHeightPx))
                 }
 
                 emotes.forEach { emote ->
@@ -89,13 +87,14 @@ internal fun MessageTextWithInlineContent(
                     val key = emote.cacheKey(baseHeightPx)
                     val dims = emoteCoordinator.getDimensions(key)
                     when {
-                        dims != null -> put(id, EmoteDimensions(id, dims.first, dims.second))
+                        dims != null -> put(id, EmoteDimensions(id, emote.effects.displayWidth(dims.first, dims.second), dims.second))
 
                         else -> {
                             hasEstimates = true
                             val estimate = baseHeightPx * (emote.emotes.firstOrNull()?.scale ?: 1)
                             val partial = emoteCoordinator.getPartialDimensions(key)
-                            put(id, EmoteDimensions(id, partial?.first ?: estimate, partial?.second ?: estimate))
+                            val height = partial?.second ?: estimate
+                            put(id, EmoteDimensions(id, emote.effects.displayWidth(partial?.first ?: estimate, height), height))
                         }
                     }
                 }
@@ -123,7 +122,7 @@ internal fun MessageTextWithInlineContent(
         }
     }
 
-    val style = TextStyle(fontSize = fontSize.sp)
+    val style = LocalChatStyle.current.textStyle(fontSize.sp)
     when {
         // Line limited previews keep the regular layout, a scaled partial art block would be meaningless
         asciiArtStart != null && maxLines == Int.MAX_VALUE -> {
@@ -224,7 +223,8 @@ private fun EmoteAnimationCoordinator.resolvedDimensions(
     baseHeightPx: Int,
 ): Pair<Int, Int>? {
     val key = emote.cacheKey(baseHeightPx)
-    return getDimensions(key) ?: getPartialDimensions(key)
+    val dims = getDimensions(key) ?: getPartialDimensions(key) ?: return null
+    return emote.effects.displayWidth(dims.first, dims.second) to dims.second
 }
 
 /** Returns whether the URL was opened. */

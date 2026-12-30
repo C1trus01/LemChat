@@ -35,6 +35,7 @@ import com.flxrs.dankchat.data.twitch.badge.BadgeSet
 import com.flxrs.dankchat.data.twitch.badge.BadgeType
 import com.flxrs.dankchat.data.twitch.emote.ChatMessageEmote
 import com.flxrs.dankchat.data.twitch.emote.ChatMessageEmoteType
+import com.flxrs.dankchat.data.twitch.emote.EmoteEffect
 import com.flxrs.dankchat.data.twitch.emote.CheermoteSet
 import com.flxrs.dankchat.data.twitch.emote.CheermoteTier
 import com.flxrs.dankchat.data.twitch.emote.EmoteType
@@ -58,6 +59,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.flxrs.dankchat.preferences.chat.EmotePriority
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -118,8 +122,9 @@ class EmoteRepository(
 
     fun getEmotes(channel: UserName): Flow<Emotes> {
         val channelFlow = channelEmoteStates.getOrPut(channel) { MutableStateFlow(ChannelEmoteState()) }
-        return combine(globalEmoteState, channelFlow) { globalState, channelState ->
-            getOrMergeEmotes(channel, globalState, channelState)
+        val order = chatSettingsDataStore.currentSettings.map { it.emotePriority }.distinctUntilChanged()
+        return combine(globalEmoteState, channelFlow, order) { globalState, channelState, priority ->
+            getOrMergeEmotes(channel, globalState, channelState, priority)
         }
     }
 
@@ -128,13 +133,14 @@ class EmoteRepository(
         channel: UserName,
         globalState: GlobalEmoteState,
         channelState: ChannelEmoteState,
+        priority: EmotePriority,
     ): Emotes {
         val cached = cachedMergedEmotes[channel]
-        if (cached != null && cached.globalState === globalState && cached.channelState === channelState) {
+        if (cached != null && cached.globalState === globalState && cached.channelState === channelState && cached.emotes.priority == priority) {
             return cached.emotes
         }
 
-        val merged = mergeEmotes(globalState, channelState)
+        val merged = mergeEmotes(globalState, channelState, priority)
         cachedMergedEmotes[channel] = CachedMergedEmotes(globalState, channelState, merged)
         return merged
     }
@@ -205,10 +211,11 @@ class EmoteRepository(
         val globalState = globalEmoteState.value
         val channelState = channelEmoteStates[channel]?.value ?: ChannelEmoteState()
 
+        val priority = chatSettingsDataStore.currentSettings.value.emotePriority
         // Use cached map for the hot path (without Twitch emotes)
         if (!withTwitch) {
             val cached = cachedEmoteMaps[channel]
-            if (cached != null && cached.globalState.hasSameThirdPartyEmotes(globalState) && cached.channelState.hasSameThirdPartyEmotes(channelState)) {
+            if (cached != null && cached.priority == priority && cached.globalState.hasSameThirdPartyEmotes(globalState) && cached.channelState.hasSameThirdPartyEmotes(channelState)) {
                 return cached.map
             }
         }
@@ -216,15 +223,15 @@ class EmoteRepository(
         val isWhisper = channel == WhisperMessage.WHISPER_CHANNEL
 
         // Build lookup map: lowest priority first, highest last (last write wins)
-        // Priority: Twitch > Channel FFZ > Channel BTTV > Channel 7TV > Global FFZ > Global BTTV > Global 7TV
         val map = HashMap<String, GenericEmote>()
-        globalState.sevenTvEmotes.associateByTo(map) { it.code }
-        globalState.bttvEmotes.associateByTo(map) { it.code }
-        globalState.ffzEmotes.associateByTo(map) { it.code }
+        val order = priority.providers.asReversed()
+        for (provider in order) {
+            provider.entriesOf(globalState.ffzEmotes, globalState.bttvEmotes, globalState.sevenTvEmotes).associateByTo(map) { it.code }
+        }
         if (!isWhisper) {
-            channelState.sevenTvEmotes.associateByTo(map) { it.code }
-            channelState.bttvEmotes.associateByTo(map) { it.code }
-            channelState.ffzEmotes.associateByTo(map) { it.code }
+            for (provider in order) {
+                provider.entriesOf(channelState.ffzEmotes, channelState.bttvEmotes, channelState.sevenTvEmotes).associateByTo(map) { it.code }
+            }
         }
         if (withTwitch) {
             globalState.twitchEmotes.associateByTo(map) { it.code }
@@ -232,7 +239,7 @@ class EmoteRepository(
         }
 
         if (!withTwitch) {
-            cachedEmoteMaps[channel] = CachedEmoteMap(globalState, channelState, map)
+            cachedEmoteMaps[channel] = CachedEmoteMap(globalState, channelState, map, priority)
         }
 
         return map
@@ -435,6 +442,7 @@ class EmoteRepository(
         val globalState: GlobalEmoteState,
         val channelState: ChannelEmoteState,
         val map: Map<String, GenericEmote>,
+        val priority: EmotePriority,
     )
 
     // The cached map holds third-party emotes only, a state that differs in its other emotes still matches
@@ -715,13 +723,14 @@ class EmoteRepository(
 
     suspend fun setFFZGlobalEmotes(ffzResult: FFZGlobalDto) = withContext(dispatchersProvider.default) {
         val ffzGlobalEmotes =
-            ffzResult.sets
-                .filter { it.key in ffzResult.defaultSets }
-                .flatMap { (_, emoteSet) ->
-                    emoteSet.emotes.mapNotNull { emote ->
-                        parseFFZEmote(emote, channel = null)
-                    }
+            ffzResult.sets.flatMap { (id, emoteSet) ->
+                val isDefault = id in ffzResult.defaultSets
+                emoteSet.emotes.mapNotNull { emote ->
+                    // The global API also lists modifier icons outside its default sets.
+                    if (!isDefault && EmoteEffect.byCode[emote.name]?.prefix != false) return@mapNotNull null
+                    parseFFZEmote(emote, channel = null)
                 }
+            }.distinctBy { it.code }
         globalEmoteState.update { it.copy(ffzEmotes = ffzGlobalEmotes) }
     }
 

@@ -39,7 +39,10 @@ internal class SevenTVCosmeticsRepositoryTest {
     private val events = MutableSharedFlow<SevenTVEventMessage>(extraBufferCapacity = 16)
     private val eventClient = mockk<SevenTVEventApiClient> { every { messages } returns events }
     private val chatMessageRepository = mockk<ChatMessageRepository>(relaxed = true)
-    private val chatSettings = mockk<ChatSettingsDataStore> { every { settings } returns MutableStateFlow(ChatSettings()) }
+    private val chatSettings = mockk<ChatSettingsDataStore> {
+        every { settings } returns MutableStateFlow(ChatSettings())
+        every { currentSettings } returns MutableStateFlow(ChatSettings())
+    }
     private val repository = SevenTVCosmeticsRepository(eventClient, mockk(), mockk(), chatMessageRepository, chatSettings, mockk(), dispatchers)
 
     private val paint =

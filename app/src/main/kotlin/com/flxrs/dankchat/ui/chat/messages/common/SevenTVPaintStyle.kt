@@ -34,6 +34,7 @@ import coil3.PlatformContext
 import coil3.compose.LocalPlatformContext
 import com.flxrs.dankchat.data.repo.emote.SevenTVPaint
 import com.flxrs.dankchat.ui.chat.emote.ClockedAnimationDrawable
+import com.flxrs.dankchat.ui.chat.emote.isAnimated
 import com.flxrs.dankchat.ui.chat.emote.EmoteAnimationCoordinator
 import com.flxrs.dankchat.ui.chat.emote.LocalChatPageVisible
 import com.flxrs.dankchat.ui.chat.emote.LocalEmoteAnimationCoordinator
@@ -109,7 +110,7 @@ internal class PaintedText(
                 launch {
                     // Failed images keep the color of the user
                     images[url] = emoteCoordinator.loadPaintImage(context, url) ?: return@launch
-                    updateRegistrations()
+                    if (invalidationsEnabled) register(images.getValue(url))
                     drawTick++
                 }
             }
@@ -117,20 +118,20 @@ internal class PaintedText(
     }
 
     fun setInvalidationsEnabled(enabled: Boolean) {
+        if (enabled == invalidationsEnabled) return
         invalidationsEnabled = enabled
-        updateRegistrations()
+        if (enabled) {
+            images.values.forEach(::register)
+        } else {
+            registeredDrawables.forEach { emoteCoordinator.unregisterInvalidationListener(it, invalidationListener) }
+            registeredDrawables.clear()
+        }
     }
 
-    private fun updateRegistrations() {
-        val drawables =
-            when {
-                invalidationsEnabled -> images.values.toSet()
-                else -> emptySet()
-            }
-        (registeredDrawables - drawables).forEach { emoteCoordinator.unregisterInvalidationListener(it, invalidationListener) }
-        (drawables - registeredDrawables).forEach { emoteCoordinator.registerInvalidationListener(it, invalidationListener) }
-        registeredDrawables.clear()
-        registeredDrawables.addAll(drawables)
+    private fun register(drawable: Drawable) {
+        if (drawable.isAnimated && registeredDrawables.add(drawable)) {
+            emoteCoordinator.registerInvalidationListener(drawable, invalidationListener)
+        }
     }
 
     fun measureSegments(

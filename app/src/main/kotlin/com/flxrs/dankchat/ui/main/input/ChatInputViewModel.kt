@@ -20,6 +20,7 @@ import com.flxrs.dankchat.data.repo.command.CommandRepository
 import com.flxrs.dankchat.data.repo.command.CommandResult
 import com.flxrs.dankchat.data.repo.command.expandReplyToLastWhisper
 import com.flxrs.dankchat.data.repo.emote.EmoteRepository
+import com.flxrs.dankchat.preferences.chat.ModifierSettings
 import com.flxrs.dankchat.data.repo.emote.EmoteUsageRepository
 import com.flxrs.dankchat.data.repo.stream.StreamDataRepository
 import com.flxrs.dankchat.data.twitch.chat.ConnectionState
@@ -125,10 +126,11 @@ class ChatInputViewModel(
             chatChannelProvider.activeChannel,
             chatSettingsDataStore.suggestionTypes,
             chatSettingsDataStore.suggestionMode,
-        ) { (text, cursorPos), channel, enabledTypes, suggestionMode ->
-            SuggestionInput(text, cursorPos, channel, enabledTypes, suggestionMode == SuggestionMode.PrefixOnly)
+            chatSettingsDataStore.settings.map { it.modifiers }.distinctUntilChanged(),
+        ) { (text, cursorPos), channel, enabledTypes, suggestionMode, modifiers ->
+            SuggestionInput(text, cursorPos, channel, enabledTypes, suggestionMode == SuggestionMode.PrefixOnly, modifiers)
         }.flatMapLatest { input ->
-            suggestionProvider.getSuggestions(input.text, input.cursorPos, input.channel, input.enabledTypes, input.prefixOnly)
+            suggestionProvider.getSuggestions(input.text, input.cursorPos, input.channel, input.enabledTypes, input.prefixOnly, input.modifiers)
         }.map { it.toImmutableList() }
             // Filtering and scoring emotes, emojis and users must not run on the main thread
             .flowOn(dispatchersProvider.default)
@@ -335,7 +337,7 @@ class ChatInputViewModel(
             inputOverlayFlow,
             helperText,
             chatSettingsDataStore.settings
-                .map { InputChatSettings(userLongClickBehavior = it.userLongClickBehavior, animateEmotes = it.animateGifs) }
+                .map { InputChatSettings(userLongClickBehavior = it.userLongClickBehavior, animateEmotes = it.playback.emotes) }
                 .distinctUntilChanged(),
             chatRepository.lastMessagesFlow,
         ) { deps, overlayState, helperText, chatSettings, _ ->
@@ -766,6 +768,7 @@ private data class SuggestionInput(
     val channel: UserName?,
     val enabledTypes: List<SuggestionType>,
     val prefixOnly: Boolean,
+    val modifiers: ModifierSettings,
 )
 
 private data class InputSettings(

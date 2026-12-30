@@ -1,5 +1,6 @@
 package com.flxrs.dankchat.ui.chat.messages
 
+import com.flxrs.dankchat.preferences.appearance.LocalChatStyle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,10 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
+
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -24,9 +24,9 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.flxrs.dankchat.R
 import com.flxrs.dankchat.data.UserName
+import com.flxrs.dankchat.preferences.appearance.LocalChatSizing
 import com.flxrs.dankchat.ui.chat.ChatMessageUiState
 import com.flxrs.dankchat.ui.chat.ChatMessageUiState.AutomodMessageUi.AutomodMessageStatus
-import com.flxrs.dankchat.ui.chat.emote.emoteBaseHeight
 import com.flxrs.dankchat.ui.chat.messages.common.EmoteDimensions
 import com.flxrs.dankchat.ui.chat.messages.common.TextWithMeasuredInlineContent
 import com.flxrs.dankchat.ui.chat.messages.common.appendInlineSpacer
@@ -53,14 +53,16 @@ fun AutomodMessageComposable(
     onBanUser: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val textColor = MaterialTheme.colorScheme.onSurface
-    val timestampColor = MaterialTheme.colorScheme.onSurface
+    val chatStyle = LocalChatStyle.current
+    val backgroundColor = chatStyle.background(MaterialTheme.colorScheme.background)
+    val automatic = com.flxrs.dankchat.ui.chat.messages.common.rememberAdaptiveTextColor(backgroundColor)
+    val textColor = chatStyle.message(automatic)
+    val timestampColor = chatStyle.timestamp(automatic)
     val allowColor = MaterialTheme.colorScheme.primary
     val denyColor = MaterialTheme.colorScheme.error
     val textSize = fontSize.sp
     val isPending = message.status == AutomodMessageStatus.Pending
     val isCompleted = !message.isUserSide && message.status != AutomodMessageStatus.Pending
-    val backgroundColor = MaterialTheme.colorScheme.background
     val nameColor = rememberNormalizedColor(message.rawNameColor, backgroundColor)
 
     // Faded colors for completed (approved/denied/expired) header — "Ban user" stays at full opacity
@@ -193,7 +195,7 @@ fun AutomodMessageComposable(
 
     // Body line: "timestamp {displayName}: {message}"
     val bodyString =
-        remember(message, textColor, nameColor, timestampColor, textSize) {
+        remember(message, chatStyle.nameWeight, textColor, nameColor, timestampColor, textSize) {
             message.messageText?.let { text ->
                 buildAnnotatedString {
                     // Timestamp for alignment
@@ -213,7 +215,7 @@ fun AutomodMessageComposable(
                     }
 
                     // Username in bold with user color
-                    withStyle(SpanStyle(color = nameColor, fontWeight = FontWeight.Bold)) {
+                    withStyle(SpanStyle(color = nameColor, fontWeight = chatStyle.nameWeight)) {
                         append("${message.userDisplayName}: ")
                     }
 
@@ -225,14 +227,13 @@ fun AutomodMessageComposable(
             }
         }
 
-    val badgeSize = emoteBaseHeight(fontSize)
+
     val inlineImages = rememberInlineImages(badges = message.badges, emotes = persistentListOf(), fontSize = fontSize)
 
-    val density = LocalDensity.current
+    val badgeSizePx = inlineImages.badgeHeightPx
     val knownDimensions =
-        remember(message.badges, fontSize) {
+        remember(message.badges, badgeSizePx) {
             buildMap {
-                val badgeSizePx = with(density) { badgeSize.toPx().toInt() }
                 message.badges.forEach { badge ->
                     val id = badgeInlineId(badge)
                     put(id, EmoteDimensions(id, badgeSizePx, badgeSizePx))
@@ -252,13 +253,13 @@ fun AutomodMessageComposable(
             modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
-                .padding(horizontal = 6.dp, vertical = 3.dp),
+                .padding(horizontal = 6.dp, vertical = LocalChatSizing.current.verticalPadding),
     ) {
         // Header line with badge inline content (alpha handled via span colors, not modifier)
         TextWithMeasuredInlineContent(
             text = headerString,
             inlineImages = inlineImages,
-            style = TextStyle(fontSize = textSize),
+            style = chatStyle.textStyle(textSize),
             knownDimensions = knownDimensions,
             modifier = Modifier.fillMaxWidth(),
             onTextClick = { offset ->
@@ -290,7 +291,7 @@ fun AutomodMessageComposable(
         bodyString?.let {
             TextWithMeasuredInlineContent(
                 text = it,
-                style = TextStyle(fontSize = textSize),
+                style = chatStyle.textStyle(textSize),
                 modifier = Modifier.fillMaxWidth().alpha(resolvedAlpha),
                 onTextLongClick = { onMessageLongClick() },
             )
