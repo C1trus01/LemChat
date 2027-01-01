@@ -59,6 +59,36 @@ internal class ChatMessageRepositoryTest {
     }
 
     @Test
+    fun `live progress counts chat text and keeps last mention separate per channel`() {
+        val one = "channel-one".toUserName()
+        val two = "channel-two".toUserName()
+        val progress = repository.liveProgressFor(one)
+        val other = repository.liveProgressFor(two)
+        val mention = (privItem("2", 2).message as PrivMessage).copy(highlights = setOf(Highlight(HighlightType.Username)))
+        repository.addMessages(one, listOf(privItem("1", 1), ChatItem(mention), whisperItem(), privItem("3", 3)))
+        assertEquals(LiveChatProgress(3, 2), progress.value)
+        assertEquals(LiveChatProgress(), other.value)
+        repository.addMessages(one, listOf(privItem("4", 4)))
+        assertEquals(LiveChatProgress(4, 2), progress.value)
+        repository.removeMessageFlows(one)
+        repository.createMessageFlows(one)
+        assertEquals(LiveChatProgress(), repository.liveProgressFor(one).value)
+    }
+
+    @Test
+    fun `history merges and remapping do not count as live messages`() {
+        val channel = "channel-one".toUserName()
+        val progress = repository.liveProgressFor(channel)
+        val history = listOf(privItem("history", 1))
+        val buffer = requireNotNull(repository.getMessagesFlow(channel))
+        buffer.value = history
+        repository.handOffHistory(channel, history)
+        repository.addMessages(channel, repository.withoutHistoryDuplicates(channel, history + privItem("live", 2)))
+        buffer.value = buffer.value.map { it.copy(tag = 1) }
+        assertEquals(LiveChatProgress(1, 0), progress.value)
+    }
+
+    @Test
     fun `stored scrollback length applies before the debounced setting arrives`() {
         assertEquals(expected = 1000, actual = repository.scrollBackLength)
     }

@@ -12,8 +12,5 @@ class ChangelogSheetViewModel(
         dankChatPreferenceStore.setCurrentInstalledVersionCode()
     }
 
-    val state: ChangelogState? =
-        DankChatVersion.LATEST_CHANGELOG?.let {
-            ChangelogState(it.version.copy(patch = 0).formattedString(), it.string)
-        }
+    val state = DankChatVersion.LATEST_CHANGELOG
 }

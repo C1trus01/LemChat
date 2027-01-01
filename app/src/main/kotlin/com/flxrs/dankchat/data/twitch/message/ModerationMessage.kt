@@ -290,7 +290,7 @@ data class ModerationMessage(
                 is Action.Followers -> {
                     when (val mins = action.durationMinutes?.takeIf { it > 0 }) {
                         null -> TextResource.Res(R.string.mod_followers_on, persistentListOf(creator))
-                        else -> TextResource.Res(R.string.mod_followers_on_duration, persistentListOf(creator, formatMinutesDuration(mins)))
+                        else -> TextResource.Res(R.string.mod_followers_on_duration, persistentListOf(creator, compactFollowerDuration(mins)))
                     }
                 }
 
@@ -309,7 +309,7 @@ data class ModerationMessage(
                 is Action.Slow -> {
                     when (val secs = action.durationSeconds) {
                         null -> TextResource.Res(R.string.mod_slow_on, persistentListOf(creator))
-                        else -> TextResource.Res(R.string.mod_slow_on_duration, persistentListOf(creator, formatSecondsDuration(secs)))
+                        else -> TextResource.Res(R.string.mod_slow_on_duration, persistentListOf(creator, slowModeDuration(secs)))
                     }
                 }
 
@@ -381,11 +381,6 @@ data class ModerationMessage(
     val canClearMessages: Boolean = action is Action.Clear || action is Action.Ban || action is Action.Timeout || action is Action.SharedTimeout || action == Action.SharedBan
 
     companion object {
-        fun formatMinutesDuration(minutes: Int): TextResource {
-            val parts = DateTimeUtils.decomposeMinutes(minutes).map { it.toTextResource() }
-            return joinDurationParts(parts, fallback = { TextResource.PluralRes(R.plurals.duration_minutes, 0, persistentListOf(0)) })
-        }
-
         fun formatSecondsDuration(seconds: Int): TextResource {
             val parts = DateTimeUtils.decomposeSeconds(seconds).map { it.toTextResource() }
             return joinDurationParts(parts, fallback = { TextResource.PluralRes(R.plurals.duration_seconds, 0, persistentListOf(0)) })

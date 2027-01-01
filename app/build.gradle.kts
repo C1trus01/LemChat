@@ -32,11 +32,13 @@ android {
         applicationId = "io.github.c1trus01.lemchat"
         minSdk = 30
         targetSdk = 36
-        versionCode = 10100
-        versionName = "1.1.0"
+        versionCode = 10101
+        versionName = "1.1.1"
     }
 
     androidResources { localeFilters += listOf("en", "ru") }
+    // Both languages must be available offline when the user changes the app language.
+    bundle { language { enableSplit = false } }
 
     val localProperties = gradleLocalProperties(rootDir, providers)
     signingConfigs {

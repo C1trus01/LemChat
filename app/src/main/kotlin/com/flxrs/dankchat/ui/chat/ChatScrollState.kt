@@ -16,15 +16,16 @@ class ChatScrollState(
 ) {
     val listState = LazyListState(firstVisibleItemIndex, firstVisibleItemScrollOffset)
     var shouldAutoScroll by mutableStateOf(shouldAutoScroll)
+    internal var pausedAt by mutableStateOf<Long?>(null)
 
-    fun toSaveable(): List<Any> = listOf(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, shouldAutoScroll)
+    fun toSaveable(): List<Any> = listOf(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, shouldAutoScroll, pausedAt ?: -1L)
 
     companion object {
         fun fromSaveable(saved: List<*>): ChatScrollState = ChatScrollState(
             firstVisibleItemIndex = saved[0] as Int,
             firstVisibleItemScrollOffset = saved[1] as Int,
             shouldAutoScroll = saved[2] as Boolean,
-        )
+        ).apply { pausedAt = (saved.getOrNull(3) as? Long)?.takeIf { it >= 0 } }
     }
 }
 

@@ -114,7 +114,7 @@ fun OverviewSettingsScreen(
         hasChangelog = hasChangelog,
         showDankChatAccount = showDankChatAccount,
         updateState = updateState,
-        onUpdateClick = updateViewModel::advance,
+        onUpdateClick = updateViewModel::onSettingsClick,
         onBack = onBack,
         onLogout = onLogout,
         onNavigate = onNavigate,
@@ -226,12 +226,6 @@ private fun OverviewSections(
             onNavigate(SettingsNavigation.Developer)
         })
 
-        AnimatedVisibility(hasChangelog) {
-            PreferenceItem(stringResource(R.string.preference_whats_new_header), Icons.Default.FiberNew, onClick = {
-                onNavigate(SettingsNavigation.Changelog)
-            })
-        }
-
         AnimatedVisibility(showDankChatAccount) {
             PreferenceItem(stringResource(R.string.preference_dankchat_account_title), Icons.Default.ManageAccounts, onClick = {
                 onNavigate(SettingsNavigation.DankChatAccount)
@@ -240,6 +234,14 @@ private fun OverviewSections(
 
         HorizontalDivider()
         UpdatePreference(updateState, onUpdateClick)
+        AnimatedVisibility(hasChangelog) {
+            PreferenceItem(
+                title = stringResource(R.string.preference_whats_new_header),
+                icon = Icons.Default.FiberNew,
+                summary = "LemChat ${BuildConfig.VERSION_NAME}",
+                onClick = { onNavigate(SettingsNavigation.Changelog) },
+            )
+        }
         PreferenceItem(stringResource(R.string.logout), Icons.AutoMirrored.Default.ExitToApp, isEnabled = isLoggedIn, onClick = onLogout)
         SecretDankerModeTrigger {
             PreferenceCategoryWithSummary(

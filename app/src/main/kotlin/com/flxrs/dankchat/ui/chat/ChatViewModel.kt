@@ -68,6 +68,7 @@ class ChatViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 500L), ChatDisplaySettings())
 
     private val chat: StateFlow<List<ChatItem>> = chatMessageRepository.getChat(channel)
+    val liveProgress = chatMessageRepository.liveProgressFor(channel)
 
     private val mappingCache = ChatMessageMappingCache()
     private val checkeredTracker = CheckeredMessageTracker()

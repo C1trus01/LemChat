@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -44,6 +45,7 @@ private val Category.label get() = when (this) {
 fun StorageScreen(onBack: () -> Unit) {
     val repository = koinInject<StorageRepository>()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var usage by remember { mutableStateOf<Usage?>(null) }
@@ -67,7 +69,7 @@ fun StorageScreen(onBack: () -> Unit) {
             }
             if (result != null) {
                 snackbar.currentSnackbarData?.dismiss()
-                snackbar.showSnackbar(context.getString(result))
+                snackbar.showSnackbar(resources.getString(result))
             }
         }
     }

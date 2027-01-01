@@ -24,7 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flxrs.dankchat.R
@@ -45,7 +45,7 @@ fun SevenTVScreen(onBattery: () -> Unit, onBack: () -> Unit) {
     val coordinator = koinInject<ChannelDataCoordinator>()
     val settings by store.currentSettings.collectAsStateWithLifecycle()
     val loading by coordinator.sevenTVLoading.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val enabled = VisibleThirdPartyEmotes.SevenTV in settings.visibleEmotes
@@ -54,7 +54,7 @@ fun SevenTVScreen(onBattery: () -> Unit, onBack: () -> Unit) {
 
     fun update(change: (ChatSettings) -> ChatSettings) {
         scope.launch {
-            if (store.update { change(it) }.isFailure) snackbar.showSnackbar(context.getString(R.string.seven_save_failed))
+            if (store.update { change(it) }.isFailure) snackbar.showSnackbar(resources.getString(R.string.seven_save_failed))
         }
     }
 
@@ -72,7 +72,7 @@ fun SevenTVScreen(onBattery: () -> Unit, onBack: () -> Unit) {
                 false
             }
             snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(context.getString(if (result) R.string.seven_success else R.string.seven_failed))
+            snackbar.showSnackbar(resources.getString(if (result) R.string.seven_success else R.string.seven_failed))
         }
     }
 

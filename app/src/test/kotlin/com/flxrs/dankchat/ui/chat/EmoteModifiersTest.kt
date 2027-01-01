@@ -136,6 +136,31 @@ class EmoteModifiersTest {
     }
 
     @Test
+    fun consumedFfzIconsPassSevenTvLayersToTheBaseInMessageOrder() {
+        // After adjustOverlayEmotes, each zero-width layer shares its preceding token's range.
+        val text = "s! Kappa ffzW ffzX Kappa"
+        val (base, next) = parse(text, ModifierSettings(false, false))
+        fun stack(code: String, start: Int, type: ChatMessageEmoteType, overlay: String): EmoteUi {
+            val source = ChatMessageEmote(start..start + code.length, code, code, code, 1, type)
+            val layer = ChatMessageEmote(source.position, overlay, overlay, overlay, 1,
+                ChatMessageEmoteType.GlobalSevenTVEmote(null, null), isOverlayEmote = true)
+            return EmoteUi(code, persistentListOf(code, overlay), source.position, true, false, 1, persistentListOf(source, layer))
+        }
+        val image = stack("Kappa", base.position.first, ChatMessageEmoteType.TwitchEmote, "hat")
+        val wide = stack("ffzW", 9, ChatMessageEmoteType.GlobalFFZEmote(null), "glasses")
+        val mirror = stack("ffzX", 14, ChatMessageEmoteType.GlobalFFZEmote(null), "sparkles")
+        val input = listOf(image, wide, mirror, next)
+        val result = input.withModifiers(text, ModifierSettings(), true)
+        val combined = result.first()
+        assertEquals(listOf("Kappa", "hat", "glasses", "sparkles"), combined.urls)
+        assertEquals(combined.urls, combined.emotes.map { it.code })
+        assertEquals(setOf(EmoteEffect.Shake, EmoteEffect.FfzWide, EmoteEffect.FfzMirror), combined.effects)
+        assertEquals(0..18, combined.position)
+        assertEquals(next, result[1])
+        assertEquals(input.drop(1), input.withModifiers(text, ModifierSettings(ffz = false), true).drop(1))
+    }
+
+    @Test
     fun oldSettingsCanBeReadAndNewSettingsRoundTrip() {
         val old = Json.decodeFromString<ChatSettings>("""{"animateGifs":false}""")
         assertFalse(old.animateGifs)

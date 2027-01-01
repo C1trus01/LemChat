@@ -71,13 +71,13 @@ data class RoomState(
                 }
 
                 RoomStateTag.SLOW -> {
-                    TextResource.Res(R.string.room_state_slow_mode_duration, persistentListOf(compactDuration(value)))
+                    TextResource.Res(R.string.room_state_slow_mode_duration, persistentListOf(slowModeDuration(value)))
                 }
 
                 RoomStateTag.FOLLOW -> {
                     when (value) {
                         0 -> TextResource.Res(R.string.room_state_follower_only)
-                        else -> TextResource.Res(R.string.room_state_follower_only_duration, persistentListOf(compactDuration(value * 60)))
+                        else -> TextResource.Res(R.string.room_state_follower_only_duration, persistentListOf(compactFollowerDuration(value)))
                     }
                 }
             }
@@ -93,17 +93,12 @@ data class RoomState(
     ): Int = tags[tag.ircTag]?.toIntOrNull() ?: default
 }
 
-internal fun compactDuration(seconds: Int): TextResource =
-    DateTimeUtils.decomposeSeconds(seconds).map { part ->
-        val unit =
-            when (part.unit) {
-                DateTimeUtils.DurationUnit.WEEKS -> R.string.room_state_duration_weeks
-                DateTimeUtils.DurationUnit.DAYS -> R.string.room_state_duration_days
-                DateTimeUtils.DurationUnit.HOURS -> R.string.room_state_duration_hours
-                DateTimeUtils.DurationUnit.MINUTES -> R.string.room_state_duration_minutes
-                DateTimeUtils.DurationUnit.SECONDS -> R.string.room_state_duration_seconds
-            }
-        TextResource.Res(unit, persistentListOf(part.value))
-    }.reduceOrNull { left, right ->
-        TextResource.Res(R.string.duration_join_2, persistentListOf(left, right))
-    } ?: TextResource.Res(R.string.room_state_duration_seconds, persistentListOf(0))
+// Use the largest exact unit so the follower threshold fits in a single label.
+internal fun compactFollowerDuration(minutes: Int): TextResource = when {
+    minutes > 0 && minutes % 1440 == 0 -> TextResource.Res(R.string.room_state_duration_days, persistentListOf(minutes / 1440))
+    minutes > 0 && minutes % 60 == 0 -> TextResource.Res(R.string.room_state_duration_hours, persistentListOf(minutes / 60))
+    else -> TextResource.Res(R.string.room_state_duration_minutes, persistentListOf(minutes))
+}
+
+internal fun slowModeDuration(seconds: Int): TextResource =
+    TextResource.Res(R.string.room_state_duration_seconds, persistentListOf(seconds))

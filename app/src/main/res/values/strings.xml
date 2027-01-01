@@ -369,8 +369,6 @@
     <string name="room_state_duration_minutes">%1$dm</string>
     <string name="room_state_duration_hours">%1$dh</string>
     <string name="room_state_duration_days">%1$dd</string>
-    <string name="room_state_duration_weeks">%1$dw</string>
-    <string name="room_state_duration_months">%1$dmo</string>
     <string name="mod_actions_room_state_section">Room state</string>
     <string name="mod_actions_section">Mod actions</string>
     <string name="mod_actions_broadcaster_section">Broadcaster</string>
@@ -915,6 +913,8 @@
     <string name="crash_viewer_delete_confirm">Delete this crash report?</string>
     <string name="crash_viewer_clear_all_confirm">Delete all crash reports?</string>
     <string name="scroll_to_bottom">Scroll to bottom</string>
+    <string name="scroll_to_bottom_new">Scroll to bottom. New messages: %1$d</string>
+    <string name="scroll_to_bottom_mention">Scroll to bottom. New messages: %1$d. You were mentioned.</string>
     <string name="search_filter_by_username">Filter by username</string>
     <string name="search_filter_has_link">Messages containing links</string>
     <string name="search_filter_has_emote">Messages containing emotes</string>
@@ -1167,7 +1167,9 @@
     <string name="app_update_summary_checking">Checking for updates…</string>
     <string name="app_update_summary_up_to_date">Version %1$s is the latest</string>
     <string name="app_update_summary_check_failed">Could not check for updates. Tap to try again</string>
-    <string name="app_update_summary_available">Version %1$s is available. Tap to install</string>
+    <string name="app_update_summary_available">Version %1$s is available. Tap for details</string>
+    <string name="app_update_notes_language">en</string>
+    <string name="app_update_size">APK size · %1$s</string>
     <string name="app_update_summary_downloading">Downloading version %1$s…</string>
     <string name="app_update_summary_ready">Version %1$s is downloaded. Tap to install</string>
     <string name="app_update_summary_download_failed">Could not download version %1$s. Tap to try again</string>

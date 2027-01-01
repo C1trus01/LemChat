@@ -378,12 +378,10 @@
     <string name="room_state_follower_only_duration">Только фолловеры (%1$s)</string>
     <string name="room_state_preset_custom">Другое</string>
     <string name="room_state_follower_any">Любой</string>
-    <string name="room_state_duration_seconds">%1$d с</string>
-    <string name="room_state_duration_minutes">%1$d мин</string>
-    <string name="room_state_duration_hours">%1$d ч</string>
-    <string name="room_state_duration_days">%1$d д</string>
-    <string name="room_state_duration_weeks">%1$d нед</string>
-    <string name="room_state_duration_months">%1$d мес</string>
+    <string name="room_state_duration_seconds">%1$dс</string>
+    <string name="room_state_duration_minutes">%1$dмин</string>
+    <string name="room_state_duration_hours">%1$dч</string>
+    <string name="room_state_duration_days">%1$dд</string>
     <string name="mod_actions_room_state_section">Состояние комнаты</string>
     <string name="mod_actions_section">Действия модератора</string>
     <string name="mod_actions_broadcaster_section">Стример</string>
@@ -726,7 +724,7 @@
     <string name="preference_keep_stream_while_typing_title">Оставлять трансляцию видимой при наборе</string>
     <string name="preference_keep_stream_while_typing_summary">Показывает трансляцию в портретной ориентации, даже если клавиатура или меню смайлов оставляют мало места для чата</string>
     <string name="preference_show_changelogs">Отображать список изменений после обновления</string>
-    <string name="preference_whats_new_header">Список изменений</string>
+    <string name="preference_whats_new_header">Что нового</string>
     <string name="preference_custom_login_title">Пользовательский логин</string>
     <string name="preference_bypass_command_handling_title">Обход обработки команд Twitch</string>
     <string name="preference_bypass_command_handling_summary">Отключает перехват команд Twitch и отправляет их в чат</string>
@@ -875,6 +873,8 @@
     <string name="crash_viewer_delete_confirm">Удалить этот отчёт о сбое?</string>
     <string name="crash_viewer_clear_all_confirm">Удалить все отчёты о сбоях?</string>
     <string name="scroll_to_bottom">Прокрутить вниз</string>
+    <string name="scroll_to_bottom_new">Прокрутить вниз. Новых сообщений: %1$d</string>
+    <string name="scroll_to_bottom_mention">Прокрутить вниз. Новых сообщений: %1$d. Вас упомянули.</string>
     <string name="search_filter_by_username">Фильтр по имени пользователя</string>
     <string name="search_filter_has_link">Сообщения со ссылками</string>
     <string name="search_filter_has_emote">Сообщения с эмоутами</string>
@@ -1133,7 +1133,9 @@
     <string name="app_update_summary_checking">Проверяем обновления…</string>
     <string name="app_update_summary_up_to_date">Версия %1$s последняя</string>
     <string name="app_update_summary_check_failed">Не удалось проверить обновления. Нажми, чтобы повторить</string>
-    <string name="app_update_summary_available">Доступна версия %1$s. Нажми, чтобы установить</string>
+    <string name="app_update_summary_available">Доступна версия %1$s. Нажми, чтобы узнать подробности</string>
+    <string name="app_update_notes_language">ru</string>
+    <string name="app_update_size">Размер APK · %1$s</string>
     <string name="app_update_summary_downloading">Скачиваем версию %1$s…</string>
     <string name="app_update_summary_ready">Версия %1$s скачана. Нажми, чтобы установить</string>
     <string name="app_update_summary_download_failed">Не удалось скачать версию %1$s. Нажми, чтобы повторить</string>

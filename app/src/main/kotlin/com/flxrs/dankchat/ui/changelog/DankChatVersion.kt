@@ -25,7 +25,7 @@ data class DankChatVersion(
             .takeIf { it.size == 3 }
             ?.let { (major, minor, patch) -> DankChatVersion(major, minor, patch) }
 
-        val LATEST_CHANGELOG = DankChatChangelog.entries.findLast { CURRENT >= it.version }
-        val HAS_CHANGELOG = LATEST_CHANGELOG != null
+        val LATEST_CHANGELOG by lazy { DankChatChangelog.entries.find { CURRENT == it.version } }
+        val HAS_CHANGELOG get() = LATEST_CHANGELOG != null
     }
 }

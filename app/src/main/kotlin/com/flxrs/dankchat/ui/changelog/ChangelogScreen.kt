@@ -20,17 +20,26 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flxrs.dankchat.R
+import com.flxrs.dankchat.data.repo.update.releaseNotes
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun ChangelogScreen(onBack: () -> Unit) {
     val viewModel: ChangelogSheetViewModel = koinViewModel()
     val state = viewModel.state ?: return
+    val resources = LocalResources.current
+    val language = stringResource(R.string.app_update_notes_language)
+    val entries = remember(state, language, resources) {
+        val body = resources.openRawResource(state.notes).bufferedReader().use { it.readText() }
+        releaseNotes(body, language).orEmpty().lines().filter { it.isNotBlank() }
+    }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
@@ -43,7 +52,7 @@ fun ChangelogScreen(onBack: () -> Unit) {
                     Column {
                         Text(stringResource(R.string.preference_whats_new_header))
                         Text(
-                            text = stringResource(R.string.changelog_sheet_subtitle, state.version),
+                            text = "LemChat ${state.version.formattedString()}",
                             style = MaterialTheme.typography.labelMedium,
                         )
                     }
@@ -57,7 +66,6 @@ fun ChangelogScreen(onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        val entries = state.changelog.split("\n").filter { it.isNotBlank() }
         LazyColumn(
             modifier =
                 Modifier

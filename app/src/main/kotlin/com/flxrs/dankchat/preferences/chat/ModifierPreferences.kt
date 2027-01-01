@@ -2,7 +2,8 @@ package com.flxrs.dankchat.preferences.chat
 
 import android.graphics.BitmapFactory
 import android.graphics.Paint
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.core.graphics.withSave
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -53,7 +54,7 @@ internal fun ModifierPreferences(settings: ModifierSettings, animate: Boolean, o
 @Composable
 private fun ModifierExamples(animate: Boolean) {
     val clock = modifierTime(animate)
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     val kappa = remember(resources) { BitmapFactory.decodeResource(resources, R.drawable.preview_twitch_kappa) }
     val lul = remember(resources) { BitmapFactory.decodeResource(resources, R.drawable.preview_twitch_lul) }
     val paint = remember { Paint(Paint.FILTER_BITMAP_FLAG) }
@@ -81,16 +82,18 @@ private fun ModifierExamples(animate: Boolean) {
                     val sourceWidth = bitmap.width.toFloat()
                     val sourceHeight = bitmap.height.toFloat()
                     val width = effects.displayWidth((height * sourceWidth / sourceHeight).toInt(), height.toInt()).toFloat()
-                    val checkpoint = canvas.save()
                     val count = if (effect == EmoteEffect.Join) 2 else 1
-                    canvas.translate((size.width - count * width) / 2, (size.height - height) / 2)
-                    repeat(count) {
-                        canvas.drawModifiedEmote(effects, if (effect.animated) clock.value else 0L, width, height, sourceWidth, sourceHeight) {
-                            canvas.drawBitmap(bitmap, 0f, 0f, paint)
+                    val left = (size.width - count * width) / 2
+                    val top = (size.height - height) / 2
+                    canvas.withSave {
+                        translate(left, top)
+                        repeat(count) {
+                            drawModifiedEmote(effects, if (effect.animated) clock.value else 0L, width, height, sourceWidth, sourceHeight) {
+                                drawBitmap(bitmap, 0f, 0f, paint)
+                            }
+                            translate(width, 0f)
                         }
-                        canvas.translate(width, 0f)
                     }
-                    canvas.restoreToCount(checkpoint)
                 }
             }
         }

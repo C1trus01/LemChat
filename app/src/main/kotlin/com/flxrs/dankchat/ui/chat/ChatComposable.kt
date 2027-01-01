@@ -214,6 +214,7 @@ fun ChatComposable(
                 fontSize = displaySettings.fontSize,
                 callbacks = callbacks,
                 scrollState = scrollState,
+                liveProgress = viewModel.liveProgress,
                 animateGifs = displaySettings.animateGifs,
                 fullscreenButtonOpacity = displaySettings.fullscreenButtonOpacity,
                 requireFullscreenExitConfirmation = displaySettings.requireFullscreenExitConfirmation,

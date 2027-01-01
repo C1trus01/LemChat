@@ -32,9 +32,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flxrs.dankchat.R
+import com.flxrs.dankchat.ui.changelog.DankChatVersion
 import java.text.Normalizer
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -111,27 +113,32 @@ private data class ResultRow(val section: SearchSection, val label: String, val 
 @Composable
 internal fun SettingsResults(query: String, onNavigate: (SettingsNavigation) -> Unit, extras: @Composable (Boolean, Boolean) -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val config = LocalConfiguration.current
     val focus = LocalFocusManager.current
     val target = LocalTarget.current
     val english = remember(context, config) {
         context.createConfigurationContext(Configuration(config).apply { setLocale(Locale.ENGLISH) })
     }
-    fun key(id: Int) = searchKey(context.getString(id) + " " + english.getString(id))
-    val rows = remember(context, config) {
+    fun key(id: Int) = searchKey(resources.getString(id) + " " + english.getString(id))
+    val rows = remember(context, config, resources) {
         val pip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
-        sections.flatMap { section ->
+        val searchable = if (DankChatVersion.HAS_CHANGELOG) {
+            sections + SearchSection(SettingsNavigation.Changelog, R.string.preference_whats_new_header, emptyList())
+        } else sections
+        searchable.flatMap { section ->
             (listOf(section.header) + section.items).mapNotNull { id ->
                 if (id == R.string.preference_pip_title && !pip) return@mapNotNull null
-                val label = context.getString(id)
+                val label = resources.getString(id)
                 val destination = when (id) {
                     section.header -> null
                     R.string.appearance_preview -> null
-                    R.string.appearance_custom_color -> context.getString(R.string.preference_accent_color_title)
+                    R.string.appearance_custom_color -> resources.getString(R.string.preference_accent_color_title)
                     else -> label
                 }
                 val aliases = when (id) {
+                    R.string.preference_whats_new_header -> "список изменений changelog updates обновления"
                     R.string.settings, R.string.backup_channels_title ->
                         listOf(R.string.preference_export_header, R.string.backup_import, R.string.backup_export)
                             .joinToString(" ") { key(it) } + " backup"
@@ -157,7 +164,7 @@ internal fun SettingsResults(query: String, onNavigate: (SettingsNavigation) -> 
                 }
                 val display = when (id) {
                     R.string.settings, R.string.backup_channels_title ->
-                        context.getString(R.string.backup_import) + " / " + context.getString(R.string.backup_export) + " · " + label
+                        resources.getString(R.string.backup_import) + " / " + resources.getString(R.string.backup_export) + " · " + label
                     else -> label
                 }
                 ResultRow(section, display, destination, key(id) + " " + searchKey(aliases))

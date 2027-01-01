@@ -257,7 +257,7 @@ private class DisplaySizeDecoderFactory(
     }
 }
 
-private fun Array<Drawable>.toLayerDrawable(): LayerDrawable {
+internal fun Array<Drawable>.toLayerDrawable(): LayerDrawable {
     // Captured first, setting the layer bounds resizes every layer to them
     val sizes = map { IntSize(it.bounds.width(), it.bounds.height()) }
     val maxWidth = sizes.maxOf { it.width }

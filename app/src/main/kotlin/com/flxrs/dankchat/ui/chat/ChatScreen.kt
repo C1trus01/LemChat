@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
@@ -81,6 +82,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -90,12 +93,14 @@ import androidx.compose.ui.unit.dp
 import com.flxrs.dankchat.preferences.appearance.ChatStyle
 import com.flxrs.dankchat.preferences.appearance.LocalChatStyle
 import androidx.compose.ui.window.PopupPositionProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composeunstyled.UnstyledScrollArea
 import com.composeunstyled.UnstyledThumb
 import com.composeunstyled.UnstyledVerticalScrollbar
 import com.composeunstyled.rememberScrollAreaState
 import com.flxrs.dankchat.R
 import com.flxrs.dankchat.data.UserName
+import com.flxrs.dankchat.data.repo.chat.LiveChatProgress
 import com.flxrs.dankchat.preferences.appearance.FabAnchor
 import com.flxrs.dankchat.preferences.appearance.InputAction
 import com.flxrs.dankchat.ui.chat.emote.EmoteSheetData
@@ -117,6 +122,7 @@ import com.flxrs.dankchat.ui.main.input.fabMenuItems
 import com.flxrs.dankchat.utils.compose.predictiveBackScale
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
@@ -177,6 +183,7 @@ fun ChatScreen(
     recoveryFabTooltipState: TooltipState? = null,
     onTourAdvance: (() -> Unit)? = null,
     onTourSkip: (() -> Unit)? = null,
+    liveProgress: StateFlow<LiveChatProgress>? = null,
 ) {
     val listState = scrollState.listState
 
@@ -213,6 +220,16 @@ fun ChatScreen(
             scrollState.shouldAutoScroll = false
         }
         onScrollDirectionChange(listState.lastScrolledForward)
+    }
+
+    // Keep the original position through jumps and page changes. A recreated stream can start at zero.
+    SideEffect(scrollState, scrollState.shouldAutoScroll, liveProgress) {
+        val total = liveProgress?.value?.total
+        if (scrollState.shouldAutoScroll || total == null) {
+            scrollState.pausedAt = null
+        } else if ((scrollState.pausedAt ?: Long.MAX_VALUE) > total) {
+            scrollState.pausedAt = total
+        }
     }
 
     // Auto-scroll when new messages arrive or when re-enabled, keyed on the newest message id
@@ -376,18 +393,15 @@ fun ChatScreen(
                         enter = scaleIn() + fadeIn(),
                         exit = scaleOut() + fadeOut(),
                     ) {
-                        FloatingActionButton(
+                        ScrollToBottomButton(
+                            liveProgress = liveProgress,
+                            pausedAt = scrollState.pausedAt,
                             onClick = {
                                 scrollState.shouldAutoScroll = true
                                 onScrollDirectionChange(false)
                                 onScrollToBottom()
                             },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.KeyboardArrowDown,
-                                contentDescription = "Scroll to bottom",
-                            )
-                        }
+                        )
                     }
                 }
                 FabCluster(
@@ -424,6 +438,37 @@ fun ChatScreen(
                         dragModifier = dragModifier,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScrollToBottomButton(
+    liveProgress: StateFlow<LiveChatProgress>?,
+    pausedAt: Long?,
+    onClick: () -> Unit,
+) {
+    val progress = liveProgress?.collectAsStateWithLifecycle()?.value
+    val count = if (progress != null && pausedAt != null) (progress.total - pausedAt).coerceAtLeast(0L) else 0L
+    val mentioned = progress != null && pausedAt != null && progress.lastMention > pausedAt
+    val description = when {
+        mentioned -> stringResource(R.string.scroll_to_bottom_mention, count)
+        count > 0 -> stringResource(R.string.scroll_to_bottom_new, count)
+        else -> stringResource(R.string.scroll_to_bottom)
+    }
+    FloatingActionButton(
+        onClick = onClick,
+        containerColor = if (mentioned) MaterialTheme.colorScheme.primary else FloatingActionButtonDefaults.containerColor,
+    ) {
+        Row(
+            modifier = Modifier.clearAndSetSemantics { contentDescription = description }.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null)
+            if (count > 0) {
+                Text(if (count > 99) "99+" else count.toString(), style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
     }

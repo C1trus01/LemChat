@@ -23,6 +23,9 @@ internal fun List<EmoteUi>.withModifiers(text: String, options: ModifierSettings
         }
     }
     if (bases.isEmpty()) return toImmutableList()
+    // Zero-width layers are grouped with the preceding token before effects are parsed.
+    // When that token becomes an effect, only its icon should disappear.
+    val stackedIcons = icons.filter { it.emotes.size > 1 }.sortedBy { it.position.first }
     val ordered = bases.sortedBy { it.position.first }
     val consumed = mutableSetOf<Int>()
     val result = ArrayList<EmoteUi>(size)
@@ -58,7 +61,15 @@ internal fun List<EmoteUi>.withModifiers(text: String, options: ModifierSettings
             if (EmoteEffect.Join in effects && result.isNotEmpty() && previous + 1 == start && text[previous] == ' ') {
                 result[result.lastIndex] = result.last().copy(joinNext = true)
             }
+            val layers = if (stackedIcons.isEmpty()) emptyList() else stackedIcons.asSequence()
+                .filter { it.position.first in start until end }
+                .flatMap { it.emotes.drop(1) }
+                .filter { it.isOverlayEmote }
+                .toList()
             result.add(emote.copy(
+                emotes = if (layers.isEmpty()) emote.emotes else (emote.emotes + layers).toImmutableList(),
+                urls = if (layers.isEmpty()) emote.urls else (emote.urls + layers.map { it.url }).toImmutableList(),
+                isAnimated = emote.isAnimated || layers.isNotEmpty(),
                 position = start..end,
                 effects = effects.toImmutableSet(),
                 animateEffects = animate && options.animated && effects.any { it.animated },

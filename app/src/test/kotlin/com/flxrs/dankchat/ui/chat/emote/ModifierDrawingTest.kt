@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import com.flxrs.dankchat.data.twitch.emote.EmoteEffect
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +46,34 @@ class ModifierDrawingTest {
             assertEquals(112, setOf(EmoteEffect.FfzWide).displayWidth(width, 28))
         }
         assertTrue(render(EmoteEffect.FfzWide).sameAs(render(EmoteEffect.Wide)))
+    }
+
+    @Test
+    fun stretchedStacksMirrorAndSlideAsOneImageWithoutBleedingIntoTheNextEmote() {
+        for (sourceWidth in listOf(14, 84)) {
+            val base = ColorDrawable(Color.RED).apply { setBounds(0, 0, sourceWidth, 28) }
+            val overlay = ColorDrawable(Color.BLUE).apply { setBounds(0, 0, sourceWidth / 2, 14) }
+            val stack = arrayOf<Drawable>(base, overlay).toLayerDrawable()
+            for (wide in listOf(EmoteEffect.Wide, EmoteEffect.FfzWide)) {
+                val effects = setOf(wide, EmoteEffect.FfzFlip, EmoteEffect.Slide)
+                val width = effects.displayWidth(sourceWidth, 28)
+                assertEquals(112, width)
+                val bitmap = Bitmap.createBitmap(width + 2, 30, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bitmap)
+                canvas.translate(1f, 1f)
+                // Half a slide wraps the centered overlay to both edges. Flip puts it on top.
+                canvas.drawModifiedEmote(effects, 1000L, width.toFloat(), 28f, sourceWidth.toFloat(), 28f) {
+                    stack.draw(canvas)
+                }
+                assertEquals(Color.BLUE, bitmap.getPixel(1, 7))
+                assertEquals(Color.BLUE, bitmap.getPixel(width, 7))
+                assertEquals(Color.RED, bitmap.getPixel(56, 7))
+                assertEquals(Color.RED, bitmap.getPixel(1, 28))
+                assertEquals(Color.TRANSPARENT, bitmap.getPixel(0, 7))
+                assertEquals(Color.TRANSPARENT, bitmap.getPixel(width + 1, 7))
+                assertEquals(Color.TRANSPARENT, bitmap.getPixel(56, 29))
+            }
+        }
     }
 
     @Test

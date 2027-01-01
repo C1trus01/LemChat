@@ -10,6 +10,7 @@ import com.flxrs.dankchat.data.twitch.message.PrivMessage
 import com.flxrs.dankchat.data.twitch.message.SystemMessageType
 import com.flxrs.dankchat.data.twitch.message.UserNoticeMessage
 import com.flxrs.dankchat.data.twitch.message.WhisperMessage
+import com.flxrs.dankchat.data.twitch.message.hasMention
 import com.flxrs.dankchat.di.DispatchersProvider
 import com.flxrs.dankchat.preferences.chat.ChatSettingsDataStore
 import com.flxrs.dankchat.preferences.developer.ChatSendProtocol
@@ -39,6 +40,21 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.plusAssign
 
+/** Positions in the live chat stream, independent of scrollback eviction and history merges. */
+data class LiveChatProgress(val total: Long = 0, val lastMention: Long = 0) {
+    internal fun advance(items: List<ChatItem>): LiveChatProgress {
+        var next = total
+        var mention = lastMention
+        // A user notice with text already has a separate PrivMessage. Count the text only once.
+        for (item in items) {
+            val message = item.message as? PrivMessage ?: continue
+            next++
+            if (message.highlights.hasMention()) mention = next
+        }
+        return if (next == total) this else LiveChatProgress(next, mention)
+    }
+}
+
 @Single
 class ChatMessageRepository(
     private val messageProcessor: MessageProcessor,
@@ -48,6 +64,7 @@ class ChatMessageRepository(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatchersProvider.default)
     private val messages = ConcurrentHashMap<UserName, MutableStateFlow<List<ChatItem>>>()
+    private val liveProgress = ConcurrentHashMap<UserName, MutableStateFlow<LiveChatProgress>>()
     private val historyHandoffs = ConcurrentHashMap<UserName, HistoryHandoff>()
     private val _chatLoadingFailures = MutableStateFlow(emptySet<ChatLoadingFailure>())
     private val _reparseCount = MutableStateFlow(0)
@@ -94,6 +111,9 @@ class ChatMessageRepository(
 
     fun getMessagesFlow(channel: UserName): MutableStateFlow<List<ChatItem>>? = messages[channel]
 
+    fun liveProgressFor(channel: UserName): StateFlow<LiveChatProgress> =
+        liveProgress.getOrPut(channel) { MutableStateFlow(LiveChatProgress()) }
+
     val channels: Flow<List<UserName>>
         get() = _channelKeys.map { it.toList() }
 
@@ -129,9 +149,12 @@ class ChatMessageRepository(
         items: List<ChatItem>,
     ) {
         _sessionMessageCount += items.size
-        messages[channel]?.update { current ->
+        val buffer = messages[channel] ?: return
+        val progress = liveProgress[channel]
+        buffer.update { current ->
             current.addAndLimit(items = items, scrollBackLength, messageProcessor::onMessageRemoved)
         }
+        progress?.update { it.advance(items) }
     }
 
     /**
@@ -343,6 +366,7 @@ class ChatMessageRepository(
 
     fun removeMessageFlows(channel: UserName) {
         messages.remove(channel)
+        liveProgress.remove(channel)
         historyHandoffs.remove(channel)
         updateChannelKeys()
     }

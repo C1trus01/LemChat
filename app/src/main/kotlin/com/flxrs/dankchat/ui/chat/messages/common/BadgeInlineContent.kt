@@ -1,6 +1,6 @@
 package com.flxrs.dankchat.ui.chat.messages.common
 
-import android.graphics.drawable.ColorDrawable
+import androidx.core.graphics.drawable.toDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
 import androidx.compose.foundation.Image
@@ -99,7 +99,7 @@ internal suspend fun EmoteAnimationCoordinator.loadBadge(
 
 private fun Drawable.withBackgroundOf(badge: BadgeUi): Drawable {
     val color = (badge.badge as? Badge.ThirdPartyBadge)?.backgroundColor ?: return this
-    return LayerDrawable(arrayOf(ColorDrawable(color), this))
+    return LayerDrawable(arrayOf(color.toDrawable(), this))
 }
 
 @Composable

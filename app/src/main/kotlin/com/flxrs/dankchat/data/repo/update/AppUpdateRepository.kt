@@ -87,7 +87,10 @@ class AppUpdateRepository(
                         onSuccess = { release ->
                             when (val update = release?.toAppUpdate(BuildConfig.VERSION_NAME)) {
                                 null -> AppUpdateState.UpToDate
-                                else -> AppUpdateState.Available(update)
+                                else -> {
+                                    if (isManual) reopenPrompt()
+                                    AppUpdateState.Available(update)
+                                }
                             }
                         },
                         onFailure = {
@@ -145,6 +148,11 @@ class AppUpdateRepository(
     fun dismissPrompt(version: String) {
         preferences.edit { putString(KEY_DISMISSED_VERSION, version) }
         _dismissedVersion.value = version
+    }
+
+    // A manual tap after "Later" should show the release details before downloading.
+    fun reopenPrompt() {
+        _dismissedVersion.value = null
     }
 
     // The name in the release is not used for the path, it comes from outside of the app

@@ -36,7 +36,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +55,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.flxrs.dankchat.R
 import com.flxrs.dankchat.data.twitch.message.RoomState
-import com.flxrs.dankchat.data.twitch.message.compactDuration
+import com.flxrs.dankchat.data.twitch.message.compactFollowerDuration
+import com.flxrs.dankchat.data.twitch.message.slowModeDuration
 import com.flxrs.dankchat.utils.compose.rememberModalSheetState
 import com.flxrs.dankchat.utils.resolve
 
@@ -101,14 +101,9 @@ private val FOLLOWER_MODE_PRESETS =
     )
 
 @Composable
-@ReadOnlyComposable
 private fun formatFollowerPreset(minutes: Int): String = when (minutes) {
     0 -> stringResource(R.string.room_state_follower_any)
-    in 1..59 -> stringResource(R.string.room_state_duration_minutes, minutes)
-    in 60..1439 -> stringResource(R.string.room_state_duration_hours, minutes / 60)
-    in 1440..10079 -> stringResource(R.string.room_state_duration_days, minutes / 1440)
-    in 10080..43199 -> stringResource(R.string.room_state_duration_weeks, minutes / 10080)
-    else -> stringResource(R.string.room_state_duration_months, minutes / 43200)
+    else -> compactFollowerDuration(minutes).resolve()
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -152,7 +147,7 @@ fun ModActionsDialog(
                     PresetChips(
                         titleRes = R.string.room_state_slow_mode,
                         presets = SLOW_MODE_PRESETS,
-                        formatLabel = { stringResource(R.string.room_state_duration_seconds, it) },
+                        formatLabel = { slowModeDuration(it).resolve() },
                         onPresetClick = { value ->
                             onSendCommand("/slow $value")
                             onDismiss()
@@ -449,7 +444,7 @@ private fun RoomStateModeChips(
             },
             label = {
                 val label = stringResource(R.string.room_state_slow_mode)
-                Text(if (isSlowMode && slowModeWaitTime != null) "$label (${compactDuration(slowModeWaitTime).resolve()})" else label)
+                Text(if (isSlowMode && slowModeWaitTime != null) "$label (${slowModeDuration(slowModeWaitTime).resolve()})" else label)
             },
             leadingIcon =
                 if (isSlowMode) {
@@ -493,7 +488,7 @@ private fun RoomStateModeChips(
             },
             label = {
                 val label = stringResource(R.string.room_state_follower_only)
-                Text(if (isFollowerOnly && followerDuration != null && followerDuration > 0) "$label (${compactDuration(followerDuration * 60).resolve()})" else label)
+                Text(if (isFollowerOnly && followerDuration != null && followerDuration > 0) "$label (${compactFollowerDuration(followerDuration).resolve()})" else label)
             },
             leadingIcon =
                 if (isFollowerOnly) {

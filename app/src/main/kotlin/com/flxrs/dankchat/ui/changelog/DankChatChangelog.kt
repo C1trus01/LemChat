@@ -1,7 +1,11 @@
 package com.flxrs.dankchat.ui.changelog
 
-@Suppress("unused")
+import androidx.annotation.RawRes
+import com.flxrs.dankchat.R
+
 enum class DankChatChangelog(
     val version: DankChatVersion,
-    val string: String,
-)
+    @param:RawRes val notes: Int,
+) {
+    LemChat111(DankChatVersion(1, 1, 1), R.raw.release_1_1_1),
+}

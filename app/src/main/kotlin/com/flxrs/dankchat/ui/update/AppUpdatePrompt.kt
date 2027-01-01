@@ -1,10 +1,11 @@
 package com.flxrs.dankchat.ui.update
 
+import android.content.Context
+import android.text.format.Formatter
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -15,7 +16,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -25,6 +28,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.flxrs.dankchat.BuildConfig
 import com.flxrs.dankchat.R
 import com.flxrs.dankchat.data.repo.update.AppUpdateState
+import com.flxrs.dankchat.data.repo.update.releaseNotes
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Duration.Companion.hours
@@ -51,7 +55,13 @@ fun AppUpdatePrompt(viewModel: AppUpdateViewModel = koinViewModel()) {
         onDismissRequest = onLater,
         title = { Text(stringResource(R.string.app_update_dialog_title, update.version)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (state !is AppUpdateState.NotInstallable) {
+                    apkSizeLabel(LocalContext.current, update.apkSize)?.let { label ->
+                        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
                 when (state) {
                     is AppUpdateState.Downloading -> {
                         Text(stringResource(R.string.app_update_summary_downloading, update.version))
@@ -71,15 +81,9 @@ fun AppUpdatePrompt(viewModel: AppUpdateViewModel = koinViewModel()) {
                     }
 
                     else -> {
-                        update.notes?.let { notes ->
-                            Text(
-                                text = notes,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier =
-                                    Modifier
-                                        .heightIn(max = 240.dp)
-                                        .verticalScroll(rememberScrollState()),
-                            )
+                        val language = stringResource(R.string.app_update_notes_language)
+                        remember(update.notes, language) { releaseNotes(update.notes, language) }?.let { notes ->
+                            Text(text = notes, style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.height(12.dp))
                         }
                         Text(stringResource(R.string.app_update_dialog_later_hint), style = MaterialTheme.typography.bodySmall)
@@ -105,6 +109,9 @@ fun AppUpdatePrompt(viewModel: AppUpdateViewModel = koinViewModel()) {
         },
     )
 }
+
+internal fun apkSizeLabel(context: Context, bytes: Long): String? =
+    if (bytes > 0) context.getString(R.string.app_update_size, Formatter.formatFileSize(context, bytes)) else null
 
 @Composable
 fun appUpdateSummary(state: AppUpdateState): String {

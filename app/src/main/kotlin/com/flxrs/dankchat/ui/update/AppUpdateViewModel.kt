@@ -26,6 +26,13 @@ class AppUpdateViewModel(
 
     fun dismissPrompt(version: String) = repository.dismissPrompt(version)
 
+    fun onSettingsClick() {
+        when (repository.state.value) {
+            is AppUpdateState.Available, is AppUpdateState.DownloadFailed -> repository.reopenPrompt()
+            else -> advance()
+        }
+    }
+
     /** The one thing that moves the update forward from where it is. */
     fun advance() {
         when (repository.state.value) {
